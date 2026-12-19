@@ -175,6 +175,37 @@
               <span class="switch__thumb" aria-hidden="true"></span>
             </button>
           </div>
+          <div class="setting-block">
+            <span class="setting-row__title" id="difficulty-label">Poziom trudności</span>
+            <div
+              class="segmented"
+              id="difficulty-group"
+              role="radiogroup"
+              aria-labelledby="difficulty-label"
+            >
+              <button
+                class="segmented__btn"
+                id="difficulty-normal"
+                type="button"
+                role="radio"
+                aria-checked="true"
+              >
+                Normalny
+              </button>
+              <button
+                class="segmented__btn"
+                id="difficulty-hard"
+                type="button"
+                role="radio"
+                aria-checked="false"
+              >
+                Trudny
+              </button>
+            </div>
+            <p class="setting-hint" id="difficulty-hint">
+              Cała gra od poziomu 1 — wszystkie 30 poziomów.
+            </p>
+          </div>
           <button class="btn btn--danger-ghost btn--wide" id="btn-ask-reset" type="button">
             Resetuj postęp
           </button>
@@ -185,7 +216,7 @@
 
         <div id="reset-view" hidden>
           <p class="modal__lead">Zresetować postęp?</p>
-          <p class="modal__text">
+          <p class="modal__text" id="reset-text">
             Wrócisz do poziomu 1 i utracisz aktualne postępy. Ustawienie dźwięków zostanie
             zachowane.
           </p>

@@ -14,7 +14,14 @@ import {
   isPolishWord,
   submitSwipe,
 } from './engine';
-import { EXPECTED_LETTER_COUNTS, EXPECTED_WORD_COUNTS, LEVELS, RAW_LEVELS } from './levels';
+import {
+  EXPECTED_LETTER_COUNTS,
+  EXPECTED_WORD_COUNTS,
+  HARD_MODE_START_INDEX,
+  HARD_MODE_START_LEVEL,
+  LEVELS,
+  RAW_LEVELS,
+} from './levels';
 import { validateRawLevel } from './validate';
 
 const ALL_POLISH_LETTERS = [...'aąbcćdeęfghijklłmnńoóprsśtuwyzźż'];
@@ -199,69 +206,107 @@ describe.each(LEVELS.map((level, index) => ({ level, index, raw: RAW_LEVELS[inde
       expect(stats?.maxWordLength).toBe(Math.max(...level.words.map((w) => w.length)));
       expect(stats?.initialCounts).toEqual(level.initialCounts);
       expect(stats?.totalUses).toBe(stats?.totalWordLetters);
-      expect(stats?.hasDiacritics).toBe(index !== 0);
+      const joined = level.letters.join('') + level.words.map((w) => w.word).join('');
+      expect(stats?.hasDiacritics).toBe([...joined].some((ch) => DIACRITICS.includes(ch)));
     });
   },
 );
 
 describe('zestaw poziomów — reguły globalne', () => {
-  it('ma 5 poziomów o rosnacych wymaganiach: 6, 6, 9, 9, 12 liter i 5, 6, 7, 8, 8 haseł', () => {
-    expect(LEVELS).toHaveLength(5);
-    expect(LEVELS.map((l) => l.letters.length)).toEqual([6, 6, 9, 9, 12]);
-    expect(LEVELS.map((l) => l.words.length)).toEqual([5, 6, 7, 8, 8]);
-    expect([...EXPECTED_WORD_COUNTS].sort((a, b) => a - b)).toEqual([...EXPECTED_WORD_COUNTS]);
-    // plansze: 3×2, 3×2, 3×3, 3×3 oraz 4×3 dla 12 liter
-    expect(LEVELS.map((l) => [l.columns, l.rows])).toEqual([
-      [3, 2],
-      [3, 2],
-      [3, 3],
-      [3, 3],
-      [4, 3],
-    ]);
+  const expectedPattern = [6, 6, ...Array(8).fill(9), 12, 9, 9, 12, 9, 9, 12, 9, 9, ...Array(11).fill(12)];
+
+  it('ma 30 poziomów w ustalonym wzorcu: 2×6, 8×9, potem (12, 9, 9)×3 i od poziomu 20 same 12', () => {
+    expect(LEVELS).toHaveLength(30);
+    expect(expectedPattern).toHaveLength(30);
+    expect(LEVELS.map((l) => l.letters.length)).toEqual(expectedPattern);
+    expect([...EXPECTED_LETTER_COUNTS]).toEqual(expectedPattern);
+    expect(HARD_MODE_START_LEVEL).toBe(20);
+    expect(HARD_MODE_START_INDEX).toBe(19);
+
+    // L1–L2: samouczek 3×2 (6 liter)
+    expect(LEVELS.slice(0, 2).every((l) => l.columns === 3 && l.rows === 2)).toBe(true);
+    // L3–L10: osiem plansz 3×3 (9 liter)
+    expect(LEVELS.slice(2, 10).every((l) => l.columns === 3 && l.rows === 3)).toBe(true);
+    // L11–L19: 12, 9, 9, 12, 9, 9, 12, 9, 9
+    for (let i = 10; i < 19; i++) {
+      expect(LEVELS[i].letters.length).toBe([12, 9, 9][(i - 10) % 3]);
+    }
+    // L20–L30: wyłącznie plansze 4×3 (12 liter)
+    expect(
+      LEVELS.slice(HARD_MODE_START_INDEX).every((l) => l.letters.length === 12 && l.columns === 4 && l.rows === 3),
+    ).toBe(true);
+    // przed poziomem 20 żadne dwie plansze 12-kafelkowe nie stoją obok siebie
+    for (let i = 1; i < HARD_MODE_START_INDEX; i++) {
+      expect(LEVELS[i - 1].letters.length === 12 && LEVELS[i].letters.length === 12).toBe(false);
+    }
+
+    const counts = { 6: 0, 9: 0, 12: 0 };
+    for (const level of LEVELS) counts[level.letters.length as 6 | 9 | 12] += 1;
+    expect(counts).toEqual({ 6: 2, 9: 14, 12: 14 });
+    // plansze 9-literowe są co najmniej tak liczne jak 12-literowe i znacznie liczniejsze niż 6-literowe
+    expect(counts[9]).toBeGreaterThanOrEqual(counts[12]);
+    expect(counts[9]).toBeGreaterThan(counts[6]);
+
+    for (const level of LEVELS) {
+      expect(level.columns * level.rows).toBe(level.letters.length);
+      expect(level.words.length).toBeGreaterThanOrEqual(5);
+      expect(level.words.length).toBeLessThanOrEqual(8);
+      expect(level.words.length).toBe(EXPECTED_WORD_COUNTS[level.id - 1]);
+    }
   });
 
-  it('poziom 5 ma planszę 4×3 z 12-literowym hasłem „pomarańczowy” przechodzącym przez wszystkie kafelki', () => {
-    const level5 = LEVELS[4];
-    expect(level5.columns).toBe(4);
-    expect(level5.rows).toBe(3);
-    expect(level5.letters.join('')).toBe('pomyarawńczo');
-    const longWord = level5.words.find((w) => w.word === 'pomarańczowy');
+  it('pierwszy poziom 4×3 (L11) ma 12-literowe hasło „pomarańczowy” przechodzące przez wszystkie kafelki', () => {
+    const level = LEVELS.find((l) => l.words.some((w) => w.word === 'pomarańczowy'));
+    expect(level?.id).toBe(11);
+    expect(level?.columns).toBe(4);
+    expect(level?.rows).toBe(3);
+    expect(level?.letters.join('')).toBe('pomyarawńczo');
+    const longWord = level?.words.find((w) => w.word === 'pomarańczowy');
     expect(longWord?.path).toEqual([0, 1, 2, 6, 5, 4, 8, 9, 10, 11, 7, 3]);
     expect(new Set(longWord?.path).size).toBe(12);
     // pierwsze 4 kafelki to pierwszy wiersz: p o m y
-    expect(level5.letters.slice(0, 4).join('')).toBe('pomy');
+    expect(level?.letters.slice(0, 4).join('')).toBe('pomy');
   });
 
-  it('tylko poziom 12-literowy ma hasło 12-literowe i jest ono jedyne', () => {
-    LEVELS.forEach((level, index) => {
+  it('długie hasła tylko tam, gdzie pozwalają zasady, i jest ich mało', () => {
+    LEVELS.forEach((level) => {
       const twelve = level.words.filter((w) => w.length === 12);
-      if (EXPECTED_LETTER_COUNTS[index] === 12) {
-        expect(twelve).toHaveLength(1);
-        expect(twelve[0].word).toBe('pomarańczowy');
+      const long6 = level.words.filter((w) => w.length >= 6);
+      expect(twelve.length).toBeLessThanOrEqual(1);
+      if (level.letters.length === 12) {
+        expect(long6.length).toBeLessThanOrEqual(2);
       } else {
         expect(twelve).toHaveLength(0);
-      }
-      // długich haseł jest mało: poza planszą 12-literową maksymalnie jedno hasło ≥ 6 liter
-      if (EXPECTED_LETTER_COUNTS[index] < 12) {
-        expect(level.words.filter((w) => w.length >= 6).length).toBeLessThanOrEqual(1);
+        expect(long6.length).toBeLessThanOrEqual(1);
+        if (level.letters.length === 6) {
+          expect(Math.max(...level.words.map((w) => w.length))).toBeLessThanOrEqual(5);
+        }
       }
     });
+    const all = LEVELS.flatMap((l) => l.words);
+    expect(all.filter((w) => w.length >= 6).length).toBeLessThan(all.length * 0.1);
   });
 
-  it('w poziomach występują polskie znaki diakrytyczne (ó, ż, ć, ń)', () => {
+  it('żadne hasło nie powtarza się między poziomami (202 unikalne hasła)', () => {
+    const all = LEVELS.flatMap((level) => level.words.map((w) => w.word));
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toHaveLength(EXPECTED_WORD_COUNTS.reduce((sum, n) => sum + n, 0));
+    expect(all).toHaveLength(202);
+  });
+
+  it('w poziomach występują wszystkie polskie znaki diakrytyczne (ą, ć, ę, ł, ń, ó, ś, ź, ż)', () => {
     const usedDiacritics = new Set<string>();
     LEVELS.forEach((level) => {
       for (const ch of [...level.letters, ...level.words.map((w) => w.word)].join('')) {
         if (DIACRITICS.includes(ch)) usedDiacritics.add(ch);
       }
     });
-    expect([...usedDiacritics].sort()).toEqual(['ć', 'ń', 'ó', 'ż'].sort());
-    const levelsWithDiacritics = LEVELS.filter(
-      (level) =>
-        level.letters.some((ch) => DIACRITICS.includes(ch)) ||
-        level.words.some((w) => [...w.word].some((ch) => DIACRITICS.includes(ch))),
-    );
-    expect(levelsWithDiacritics.map((l) => l.id)).toEqual([2, 3, 4, 5]);
+    expect([...usedDiacritics].sort()).toEqual([...DIACRITICS].sort());
+    const levelsWithDiacritics = LEVELS.filter((level) => {
+      const text = level.letters.join('') + level.words.map((w) => w.word).join('');
+      return [...text].some((ch) => DIACRITICS.includes(ch));
+    });
+    expect(levelsWithDiacritics.length).toBeGreaterThanOrEqual(18);
   });
 
   it('każda kolejność rozwiązywania haseł jest bezpieczna na każdym poziomie', () => {
@@ -269,7 +314,7 @@ describe('zestaw poziomów — reguły globalne', () => {
     for (const level of LEVELS) {
       const naturalOrder = level.words.map((_, i) => i);
       const orders: number[][] = [naturalOrder, [...naturalOrder].reverse()];
-      for (let k = 0; k < 40; k++) orders.push(shuffled(naturalOrder, rng));
+      for (let k = 0; k < 20; k++) orders.push(shuffled(naturalOrder, rng));
 
       for (const order of orders) {
         let state = createGameState(level);

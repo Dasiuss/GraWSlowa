@@ -723,7 +723,7 @@ body {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 88px);
+  bottom: calc(var(--safe-bottom) + 16px);
   z-index: 40;
   max-width: calc(100vw - 40px);
   padding: 10px 18px;
@@ -918,6 +918,60 @@ body {
 
 .switch[aria-checked='true'] .switch__thumb {
   transform: translateX(22px);
+}
+
+/* Wybór poziomu trudności */
+.setting-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid #d7ebfc;
+  background: #eef7ff;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #d9eafb;
+}
+
+.segmented__btn {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #2a608f;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.segmented__btn[aria-checked='true'] {
+  background: linear-gradient(180deg, #ffffff 0%, #f4faff 100%);
+  color: #12395c;
+  box-shadow:
+    0 2px 6px rgba(18, 70, 130, 0.22),
+    inset 0 0 0 1.5px rgba(31, 120, 200, 0.35);
+}
+
+.setting-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #4d7395;
 }
 
 /* ---------- Modal wyniku ---------- */

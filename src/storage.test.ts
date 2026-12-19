@@ -86,32 +86,60 @@ describe('zapis postępu (localStorage)', () => {
     saveProgress({ levelIndex: -3 }, storage);
     expect(loadProgress(5, storage)).toEqual({ levelIndex: 0 });
   });
+
+  it('pamięta poziom powrotu z trybu trudnego do normalnego', () => {
+    const { storage, data } = createMemoryStorage();
+    expect(saveProgress({ levelIndex: 19, normalResumeIndex: 6 }, storage)).toBe(true);
+    expect(loadProgress(30, storage)).toEqual({ levelIndex: 19, normalResumeIndex: 6 });
+    expect(JSON.parse(data.get(STORAGE_KEYS.progress) ?? '{}')).toEqual({ levelIndex: 19, normalResumeIndex: 6 });
+
+    // Zapis bez pola normalResumeIndex usuwa je.
+    saveProgress({ levelIndex: 7 }, storage);
+    expect(loadProgress(30, storage)).toEqual({ levelIndex: 7 });
+
+    // Nieprawidłowy wskaźnik powrotu jest ignorowany.
+    expect(
+      loadProgress(30, createMemoryStorage({ [STORAGE_KEYS.progress]: JSON.stringify({ levelIndex: 19, normalResumeIndex: 99 }) }).storage),
+    ).toEqual({ levelIndex: 19 });
+    expect(
+      loadProgress(30, createMemoryStorage({ [STORAGE_KEYS.progress]: JSON.stringify({ levelIndex: 19, normalResumeIndex: '6' }) }).storage),
+    ).toEqual({ levelIndex: 19 });
+  });
 });
 
 describe('ustawienia', () => {
-  it('domyślnie dźwięki są włączone', () => {
+  it('domyślnie dźwięki są włączone, a tryb to normalny', () => {
     const { storage } = createMemoryStorage();
     expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
-    expect(DEFAULT_SETTINGS).toEqual({ sound: true });
+    expect(DEFAULT_SETTINGS).toEqual({ sound: true, difficulty: 'normal' });
   });
 
-  it('zapisuje i odczytuje wyciszenie dźwięków', () => {
+  it('zapisuje i odczytuje wyciszenie dźwięków oraz tryb trudny', () => {
     const { storage, data } = createMemoryStorage();
-    expect(saveSettings({ sound: false }, storage)).toBe(true);
-    expect(loadSettings(storage)).toEqual({ sound: false });
-    expect(data.get(STORAGE_KEYS.settings)).toBe(JSON.stringify({ sound: false }));
-    saveSettings({ sound: true }, storage);
-    expect(loadSettings(storage)).toEqual({ sound: true });
+    expect(saveSettings({ sound: false, difficulty: 'hard' }, storage)).toBe(true);
+    expect(loadSettings(storage)).toEqual({ sound: false, difficulty: 'hard' });
+    expect(data.get(STORAGE_KEYS.settings)).toBe(JSON.stringify({ sound: false, difficulty: 'hard' }));
+    saveSettings({ sound: true, difficulty: 'normal' }, storage);
+    expect(loadSettings(storage)).toEqual({ sound: true, difficulty: 'normal' });
   });
 
   it('w razie uszkodzonych danych wraca do wartości domyślnych', () => {
-    expect(loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: '???' }).storage)).toEqual({ sound: true });
+    expect(loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: '???' }).storage)).toEqual({ sound: true, difficulty: 'normal' });
     expect(
-      loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: JSON.stringify({ sound: 'nie' }) }).storage),
-    ).toEqual({ sound: true });
+      loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: JSON.stringify({ sound: 'nie', difficulty: 'średni' }) }).storage),
+    ).toEqual({ sound: true, difficulty: 'normal' });
     expect(loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: JSON.stringify(null) }).storage)).toEqual({
       sound: true,
+      difficulty: 'normal',
     });
+    // starszy zapis bez pola difficulty (tylko dźwięk) -> tryb normalny
+    expect(loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: JSON.stringify({ sound: false }) }).storage)).toEqual({
+      sound: false,
+      difficulty: 'normal',
+    });
+    expect(
+      loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: JSON.stringify({ sound: true, difficulty: 'hard' }) }).storage),
+    ).toEqual({ sound: true, difficulty: 'hard' });
   });
 });
 
@@ -120,13 +148,13 @@ describe('brak dostępu do pamięci (tryb prywatny / błędy)', () => {
     expect(loadProgress(5, null)).toEqual({ levelIndex: 0 });
     expect(saveProgress({ levelIndex: 2 }, null)).toBe(false);
     expect(resetProgress(null)).toBe(false);
-    expect(loadSettings(null)).toEqual({ sound: true });
-    expect(saveSettings({ sound: false }, null)).toBe(false);
+    expect(loadSettings(null)).toEqual({ sound: true, difficulty: 'normal' });
+    expect(saveSettings({ sound: false, difficulty: 'hard' }, null)).toBe(false);
 
     expect(loadProgress(5, throwingStorage)).toEqual({ levelIndex: 0 });
     expect(saveProgress({ levelIndex: 2 }, throwingStorage)).toBe(false);
     expect(resetProgress(throwingStorage)).toBe(false);
-    expect(loadSettings(throwingStorage)).toEqual({ sound: true });
-    expect(saveSettings({ sound: false }, throwingStorage)).toBe(false);
+    expect(loadSettings(throwingStorage)).toEqual({ sound: true, difficulty: 'normal' });
+    expect(saveSettings({ sound: false, difficulty: 'hard' }, throwingStorage)).toBe(false);
   });
 });
