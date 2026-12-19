@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1f78c8" />
+    <meta
+      name="description"
+      content="Gra w Słowa — polska gra słowna. Łącz sąsiadujące litery, odgaduj hasła i przechodź kolejne poziomy. Działa offline!"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Gra w Słowa" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
+    <title>Gra w Słowa</title>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true">
+      <div class="bg__bubbles"></div>
+      <svg class="bg__waves" viewBox="0 0 390 130" preserveAspectRatio="none">
+        <path
+          d="M0,66 C62,22 128,22 194,58 C258,92 324,90 390,48 L390,130 L0,130 Z"
+          fill="rgba(255,255,255,0.13)"
+        />
+        <path
+          d="M0,90 C70,52 140,54 212,82 C282,108 340,102 390,76 L390,130 L0,130 Z"
+          fill="rgba(8,52,112,0.22)"
+        />
+        <path
+          d="M0,108 C74,84 150,84 222,102 C292,120 348,116 390,100 L390,130 L0,130 Z"
+          fill="rgba(6,40,92,0.3)"
+        />
+      </svg>
+    </div>
+
+    <div class="app" id="app">
+      <header class="topbar">
+        <div class="brand" aria-label="Gra w Słowa">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false">
+              <defs>
+                <linearGradient id="brandSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#a8e0ff" />
+                  <stop offset="1" stop-color="#1f78c8" />
+                </linearGradient>
+              </defs>
+              <rect width="48" height="48" rx="13" fill="url(#brandSky)" />
+              <g transform="translate(7 8) rotate(-6 9 9)">
+                <rect width="18" height="18" rx="5" fill="#fff8e8" />
+                <text
+                  x="9"
+                  y="14"
+                  text-anchor="middle"
+                  font-family="Arial, sans-serif"
+                  font-weight="900"
+                  font-size="13"
+                  fill="#153a60"
+                >
+                  G
+                </text>
+              </g>
+              <g transform="translate(23 20) rotate(6 9 9)">
+                <rect width="18" height="18" rx="5" fill="#ffd79a" />
+                <text
+                  x="9"
+                  y="14"
+                  text-anchor="middle"
+                  font-family="Arial, sans-serif"
+                  font-weight="900"
+                  font-size="13"
+                  fill="#4a2a00"
+                >
+                  S
+                </text>
+              </g>
+            </svg>
+          </span>
+          <span class="brand__name">Gra w Słowa</span>
+        </div>
+        <div class="topbar__right">
+          <div class="level-pill" id="level-pill">Poziom 1 z 5</div>
+          <button
+            class="icon-btn"
+            id="btn-settings"
+            type="button"
+            aria-label="Ustawienia"
+            title="Ustawienia"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.3.9a7.4 7.4 0 0 0-1.7-1l-.3-2.4a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.4a7.4 7.4 0 0 0-1.7 1l-2.3-.9a.5.5 0 0 0-.6.2L3.5 8.9a.5.5 0 0 0 .1.6L5.6 11a7.7 7.7 0 0 0 0 2l-2 1.5a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.3-.9a7.4 7.4 0 0 0 1.7 1l.4 2.4a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.3-2.4a7.4 7.4 0 0 0 1.7-1l2.3.9a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6L19.4 13ZM12 15.2A3.2 3.2 0 1 1 12 8.8a3.2 3.2 0 0 1 0 6.4Z"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="answers" id="answers" aria-label="Hasła do odgadnięcia"></section>
+
+      <main class="play-area" id="play-area">
+        <div class="board-wrap">
+          <div
+            class="board"
+            id="board"
+            role="application"
+            aria-label="Plansza z literami. Przeciągnij palcem po sąsiednich kafelkach, aby ułożyć słowo."
+          ></div>
+        </div>
+      </main>
+
+      <footer class="controls">
+        <button class="btn btn--hint" id="btn-hint" type="button">
+          <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              fill="currentColor"
+              d="M12 2.2a6.6 6.6 0 0 0-4 11.9c.6.5 1 1.2 1 2v.4h6v-.4c0-.8.4-1.5 1-2a6.6 6.6 0 0 0-4-11.9Zm-2.6 16.3h5.2v.6a1.3 1.3 0 0 1-1.3 1.3h-2.6a1.3 1.3 0 0 1-1.3-1.3v-.6Zm.6 2.7h4a1.2 1.2 0 0 1-2 0 1.2 1.2 0 0 1-2 0Zm1.1-15.3a4.8 4.8 0 0 1 4.8 4.8.6.6 0 0 1-1.2 0 3.6 3.6 0 0 0-3.6-3.6.6.6 0 0 1 0-1.2Z"
+            />
+          </svg>
+          <span>Podpowiedź</span>
+        </button>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Ustawienia -->
+    <div class="modal" id="modal-settings" hidden>
+      <div class="modal__backdrop" data-close-settings></div>
+      <div
+        class="modal__card"
+        id="settings-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        tabindex="-1"
+      >
+        <div class="modal__head">
+          <h2 id="settings-title">Ustawienia</h2>
+          <button
+            class="icon-btn icon-btn--ghost"
+            id="btn-settings-close"
+            type="button"
+            aria-label="Zamknij ustawienia"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6 6.4 5Z"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div id="settings-view">
+          <div class="setting-row">
+            <div class="setting-row__text">
+              <span class="setting-row__title" id="sound-label">Dźwięki</span>
+              <span class="setting-row__desc">Efekty dźwiękowe w grze</span>
+            </div>
+            <button
+              class="switch"
+              id="toggle-sound"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              aria-labelledby="sound-label"
+            >
+              <span class="switch__thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+          <button class="btn btn--danger-ghost btn--wide" id="btn-ask-reset" type="button">
+            Resetuj postęp
+          </button>
+          <p class="modal__note">
+            Gra działa offline, a postęp zapisuje się na tym urządzeniu.
+          </p>
+        </div>
+
+        <div id="reset-view" hidden>
+          <p class="modal__lead">Zresetować postęp?</p>
+          <p class="modal__text">
+            Wrócisz do poziomu 1 i utracisz aktualne postępy. Ustawienie dźwięków zostanie
+            zachowane.
+          </p>
+          <div class="modal__actions">
+            <button class="btn btn--ghost" id="btn-reset-cancel" type="button">Anuluj</button>
+            <button class="btn btn--danger" id="btn-reset-confirm" type="button">Resetuj</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wynik poziomu / ekran końcowy -->
+    <div class="modal modal--result" id="modal-result" hidden>
+      <div class="modal__backdrop"></div>
+      <div
+        class="modal__card result-card"
+        id="result-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="result-title"
+        aria-describedby="result-text"
+        tabindex="-1"
+      >
+        <div class="result-art" id="result-art" aria-hidden="true"></div>
+        <p class="result-kicker" id="result-kicker"></p>
+        <h2 class="result-title" id="result-title"></h2>
+        <p class="result-text" id="result-text"></p>
+        <div class="result-stats" id="result-stats"></div>
+        <button class="btn btn--primary btn--wide" id="btn-result-primary" type="button"></button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
