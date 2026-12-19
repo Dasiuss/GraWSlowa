@@ -305,9 +305,10 @@ body {
   margin-top: 0;
 }
 
+/* Wszystkie pola haseł mają kratki jednakowej wielkości (również 12-literowe). */
 .answer-row {
-  --cell: 28px;
-  --cell-gap: 3px;
+  --cell: clamp(21px, 6vw, 29px);
+  --cell-gap: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -319,48 +320,6 @@ body {
   margin-top: 4px;
 }
 
-.answer-row[data-length='3'],
-.answer-row[data-length='4'] {
-  --cell: clamp(24px, 6.8vw, 31px);
-}
-
-.answer-row[data-length='5'] {
-  --cell: clamp(22px, 6.2vw, 29px);
-}
-
-.answer-row[data-length='6'] {
-  --cell: clamp(20px, 5.8vw, 27px);
-}
-
-.answer-row[data-length='7'] {
-  --cell: clamp(19px, 5.5vw, 26px);
-}
-
-.answer-row[data-length='8'] {
-  --cell: clamp(18px, 5.2vw, 25px);
-  --cell-gap: 2px;
-}
-
-.answer-row[data-length='9'] {
-  --cell: clamp(17px, 5vw, 24px);
-  --cell-gap: 2px;
-}
-
-.answer-row[data-length='10'] {
-  --cell: clamp(17px, 4.8vw, 23px);
-  --cell-gap: 2px;
-}
-
-.answer-row[data-length='11'] {
-  --cell: clamp(16px, 4.6vw, 22px);
-  --cell-gap: 2px;
-}
-
-.answer-row[data-length='12'] {
-  --cell: clamp(16px, 4.7vw, 22px);
-  --cell-gap: 2px;
-}
-
 .answer-cells {
   display: inline-flex;
   align-items: center;
@@ -368,7 +327,7 @@ body {
 }
 
 .answer-row--partial {
-  padding: 3px 4px;
+  padding: 3px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.22);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
@@ -379,8 +338,8 @@ body {
   place-items: center;
   width: var(--cell);
   height: var(--cell);
-  border-radius: 8px;
-  font-size: calc(var(--cell) * 0.56);
+  border-radius: 7px;
+  font-size: calc(var(--cell) * 0.58);
   font-weight: 800;
   line-height: 1;
 }
@@ -469,9 +428,10 @@ body {
 .board {
   --tile: 84px;
   --gap: 11px;
+  --cols: 3;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, var(--tile));
+  grid-template-columns: repeat(var(--cols), var(--tile));
   grid-auto-rows: var(--tile);
   gap: var(--gap);
   isolation: isolate;
@@ -479,30 +439,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-.board--shake {
-  animation: boardShake 0.42s ease;
-}
-
-@keyframes boardShake {
-  10%,
-  90% {
-    transform: translateX(-2px);
-  }
-  20%,
-  80% {
-    transform: translateX(4px);
-  }
-  30%,
-  50%,
-  70% {
-    transform: translateX(-6px);
-  }
-  40%,
-  60% {
-    transform: translateX(6px);
-  }
 }
 
 .tile {
@@ -594,9 +530,9 @@ body {
 }
 
 .tile--wrong {
-  background: linear-gradient(180deg, #ff8387 0%, #e5484d 100%);
+  background: linear-gradient(180deg, #ff9c9f 0%, #ea5f64 100%);
   color: #fff;
-  animation: tileWrong 0.42s ease both;
+  animation: tileWrong 0.36s ease-in-out both;
 }
 
 .tile--wrong .tile__count {
@@ -604,19 +540,20 @@ body {
   color: #b3262b;
 }
 
+/* Delikatne bujnięcie zamiast mocnego trzęsienia */
 @keyframes tileWrong {
   0%,
   100% {
-    transform: translateY(0) scale(1);
+    transform: translateX(0) rotate(0deg);
   }
-  20% {
-    transform: translateX(-6px) rotate(-2deg);
+  25% {
+    transform: translateX(-2px) rotate(-0.7deg);
   }
-  45% {
-    transform: translateX(6px) rotate(2deg);
+  55% {
+    transform: translateX(2px) rotate(0.7deg);
   }
-  70% {
-    transform: translateX(-3px);
+  80% {
+    transform: translateX(-1px) rotate(-0.3deg);
   }
 }
 
@@ -811,11 +748,7 @@ body {
 }
 
 .toast--error {
-  background: rgba(190, 38, 44, 0.96);
-}
-
-.toast--success {
-  background: rgba(18, 118, 72, 0.96);
+  background: rgba(150, 48, 56, 0.95);
 }
 
 /* ---------- Modale ---------- */
@@ -1125,11 +1058,6 @@ body {
     row-gap: 5px;
     padding-top: 8px;
     padding-bottom: 4px;
-  }
-
-  .answer-row[data-length='3'],
-  .answer-row[data-length='4'] {
-    --cell: clamp(23px, 6.4vw, 28px);
   }
 
   .controls {

@@ -65,14 +65,14 @@ const PATHS = {
     'straż': [6, 3, 4, 5, 2],
   },
   5: {
-    raz: [4, 7, 8],
-    mop: [6, 3, 0],
-    por: [0, 3, 4],
-    ramy: [4, 7, 6, 9],
-    para: [0, 1, 4, 7],
-    ropa: [4, 3, 0, 1],
-    czar: [5, 8, 7, 4],
-    'pomarańczowy': [0, 3, 6, 7, 4, 1, 2, 5, 8, 11, 10, 9],
+    raz: [5, 6, 10],
+    mop: [2, 1, 0],
+    por: [0, 1, 5],
+    ramy: [5, 6, 2, 3],
+    para: [0, 4, 5, 6],
+    ropa: [5, 1, 0, 4],
+    czar: [9, 10, 6, 5],
+    'pomarańczowy': [0, 1, 2, 6, 5, 4, 8, 9, 10, 11, 7, 3],
   },
 };
 
@@ -92,8 +92,8 @@ const EXPECTED = {
     rows: [4, 3, 1],
   },
   5: {
-    letters: ['P', 'A', 'Ń', 'O', 'R', 'C', 'M', 'A', 'Z', 'Y', 'W', 'O'],
-    counts: [5, 3, 1, 4, 7, 2, 3, 5, 3, 2, 1, 1],
+    letters: ['P', 'O', 'M', 'Y', 'A', 'R', 'A', 'W', 'Ń', 'C', 'Z', 'O'],
+    counts: [5, 4, 3, 2, 3, 7, 5, 1, 1, 2, 3, 1],
     lengths: [3, 4, 12],
     rows: [3, 4, 1],
   },
@@ -239,6 +239,7 @@ async function readState(page) {
       answersRect: rectOf(answers),
       toast: document.getElementById('toast').textContent,
       toastClass: document.getElementById('toast').className,
+      toastVisible: document.getElementById('toast').classList.contains('toast--show'),
       resultHidden: document.getElementById('modal-result').hidden,
       settingsHidden: document.getElementById('modal-settings').hidden,
       appInert: document.getElementById('app').inert,
@@ -469,22 +470,49 @@ try {
   assert.deepEqual(state.tiles.map((t) => t.count), EXPECTED[1].counts);
   step('cofanie ścieżki: powrót na poprzedni kafelek cofa ostatni, muśnięcie wcześniejszego jest ignorowane');
 
-  // 3b. Błędne słowo „sot” (0→1→4): czerwony sygnał, wstrząs, toast, wyczyszczenie, bez kary.
+  // 3b. Błędne słowo „sot” (0→1→4): delikatny czerwony sygnał, neutralny komunikat, wyczyszczenie, bez kary.
   await dragPath(page, [0, 1, 4]);
   const wrongState = await readState(page);
   assert.equal(wrongState.tiles.filter((t) => t.selected).length, 0);
   assert.deepEqual(wrongState.tiles.filter((t) => t.wrong).map((t) => t.letter), ['S', 'O', 'T']);
-  assert.equal(wrongState.toast, 'Nie ma takiego słowa');
+  assert.equal(wrongState.toast, 'Nie tego słowa szukaliśmy', 'neutralny komunikat zamiast „Nie ma takiego słowa”');
+  assert.ok(!wrongState.toast.includes('Nie ma takiego słowa'));
   assert.ok(wrongState.toastClass.includes('toast--error'));
-  assert.ok(await page.locator('#board').evaluate((el) => el.classList.contains('board--shake')), 'wstrząs planszy');
+  assert.equal(await page.locator('#board').evaluate((el) => el.classList.contains('board--shake')), false, 'brak trzęsienia całej planszy');
+  // Delikatne bujnięcie kafelków: mała animacja tylko na błędnych kafelkach.
+  const wrongAnimations = await page.evaluate(() =>
+    [...document.querySelectorAll('#board .tile--wrong')].map((el) => {
+      const style = getComputedStyle(el);
+      return { name: style.animationName, duration: style.animationDuration };
+    }),
+  );
+  assert.deepEqual(wrongAnimations, [
+    { name: 'tileWrong', duration: '0.36s' },
+    { name: 'tileWrong', duration: '0.36s' },
+    { name: 'tileWrong', duration: '0.36s' },
+  ]);
+  const keyframes = await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (rule.type === CSSRule.KEYFRAMES_RULE && rule.name === 'tileWrong') {
+          return [...rule.cssRules].map((frame) => frame.style.transform).filter(Boolean);
+        }
+      }
+    }
+    return [];
+  });
+  assert.ok(keyframes.length > 0 && keyframes.every((t) => !/translateX\(-?[3-9]/.test(t) && !/rotate\(-?[2-9]/.test(t)), 'amplituda bujnięcia ≤ 2px i ≤ 1°');
   assert.deepEqual(wrongState.tiles.map((t) => t.count), EXPECTED[1].counts, 'błędne słowo bez kary');
   assert.deepEqual(wrongState.groups, state.groups, 'pola haseł bez zmian');
   await page.screenshot({ path: path.join(outDir, '02-wrong-word.png') });
-  await page.waitForTimeout(560);
-  const afterWrong = await readState(page);
+  await page.waitForTimeout(520);
+  let afterWrong = await readState(page);
   assert.equal(afterWrong.tiles.filter((t) => t.wrong).length, 0, 'czerwony sygnał znika');
-  assert.equal(await page.locator('#board').evaluate((el) => el.classList.contains('board--shake')), false);
-  step('błędne słowo: czerwone kafelki, wstrząs, komunikat, wyczyszczenie ścieżki, liczniki bez zmian');
+  // Poczekaj, aż neutralny komunikat zniknie, żeby dalsze sprawdzenia toastów były niezależne od czasu.
+  await page.waitForTimeout(1250);
+  afterWrong = await readState(page);
+  assert.equal(afterWrong.toastVisible, false, 'komunikat znika po chwili');
+  step('błędne słowo: neutralny komunikat „Nie tego słowa szukaliśmy”, delikatne bujnięcie (≤2px, ≤1°), wyczyszczenie ścieżki, liczniki bez zmian');
 
   /* ---------------------------- 4. Rozwiązywanie, znikające kafelki ---------------------------- */
   console.log('\n[4] Poziom 1: odgadywanie haseł, liczniki, znikające kafelki');
@@ -508,11 +536,11 @@ try {
   ]);
   assert.equal(afterStos.groups[1].rows[0].text, 'STOS');
   assert.deepEqual(afterStos.groups[1].rows[0].cells, ['S', 'T', 'O', 'S']);
-  assert.equal(afterStos.toast, 'Odgadnięte: STOS');
-  assert.ok(afterStos.toastClass.includes('toast--success'));
+  assert.equal(afterStos.toastVisible, false, 'brak toastu „Odgadnięte: …” po odgadnięciu hasła');
+  assert.ok(!afterStos.toast.startsWith('Odgadnięte'));
   await page.waitForTimeout(320);
   await page.screenshot({ path: path.join(outDir, '03-after-stos.png') });
-  step('„stos” pierwsze: liczniki −1, kafelek z 0 znika, pozostałe kafelki i pola bez zmiany pozycji');
+  step('„stos” pierwsze: liczniki −1, kafelek z 0 znika, pozostałe kafelki i pola bez zmiany pozycji, bez toastu');
 
   // 4b. „kot” — po nim próba powtórnego ułożenia tego samego hasła (kafelki k, o, t nadal mają użycia).
   await swipe(page, PATHS[1]['kot']);
@@ -580,7 +608,7 @@ try {
   assert.deepEqual(state.groups[1].rows[1].cells, ['K', 'O', 'S', 'Z']);
   assert.deepEqual(state.tiles.map((t) => t.count), [0, 0, 0, 0, 0, 0]);
   assert.ok(state.tiles.every((t) => t.gone), 'wszystkie kafelki znikają po zaliczeniu ostatniego hasła');
-  assert.equal(state.toast, 'Odgadnięte: KOSZ');
+  assert.ok(!state.toast.includes('Odgadnięte'), 'automatyczne zaliczenie przez podpowiedź też bez toastu „Odgadnięte…”');
   assert.equal(state.hintDisabled, true, 'przycisk podpowiedzi nieaktywny po ukończeniu poziomu');
   assert.deepEqual(state.groups[0].rows.map((r) => r.text), ['KOT', 'SOK', 'TOK']);
   assert.deepEqual(state.groups[1].rows.map((r) => r.text), ['STOS', 'KOSZ']);
@@ -608,6 +636,7 @@ try {
   await page.waitForTimeout(150);
   state = await readState(page);
   assertLevelShape(state, 2);
+  assert.equal(state.toastVisible, false, 'brak toastu po przejściu na kolejny poziom');
   assert.equal(state.resultHidden, true);
   assert.equal(state.appInert, false);
   assert.equal(state.hintDisabled, false);
@@ -623,7 +652,7 @@ try {
   for (const word of ['dar', 'gra', 'ród', 'grad', 'gród']) {
     await swipe(page, PATHS[2][word]);
     state = await readState(page);
-    assert.equal(state.toast, `Odgadnięte: ${word.toLocaleUpperCase('pl-PL')}`);
+    assert.equal(state.toastVisible, false, 'odgadywanie haseł nie pokazuje toastów');
   }
   assert.deepEqual(state.tiles.map((t) => t.count), [0, 0, 0, 0, 0, 0]);
   assert.ok(state.tiles.every((t) => t.gone));
@@ -694,7 +723,7 @@ try {
   for (const word of ['lud', 'pić', 'opis', 'udać', 'opisać']) {
     await swipe(page, PATHS[3][word]);
     state = await readState(page);
-    assert.equal(state.toast, `Odgadnięte: ${word.toLocaleUpperCase('pl-PL')}`);
+    assert.equal(state.toastVisible, false, 'odgadywanie haseł nie pokazuje toastów');
   }
   assert.deepEqual(state.tiles.map((t) => t.count), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assertSolvedRows(state, 3, ['DAĆ', 'LOS', 'LUD', 'PIĆ']);
@@ -719,7 +748,7 @@ try {
   for (const word of ['żal', 'żar', 'sól', 'róg']) {
     await swipe(page, PATHS[4][word]);
     state = await readState(page);
-    assert.equal(state.toast, `Odgadnięte: ${word.toLocaleUpperCase('pl-PL')}`);
+    assert.equal(state.toastVisible, false, 'odgadywanie haseł nie pokazuje toastów');
   }
   assertSolvedRows(state, 3, ['ŻAL', 'ŻAR', 'SÓL', 'RÓG']);
   for (const word of ['góra', 'róża', 'żart']) await swipe(page, PATHS[4][word]);
@@ -749,6 +778,7 @@ try {
   await page.waitForTimeout(180);
   state = await readState(page);
   assertLevelShape(state, 5);
+  assert.equal(state.toastVisible, false, 'brak toastu na starcie poziomu 5');
   assert.equal(state.twoCols, false, 'na 390×844 poziom 5 mieści się w jednej kolumnie');
   assert.equal(state.rows[0].blanks, 3);
   assert.equal(state.rows[3].blanks, 4);
@@ -776,14 +806,31 @@ try {
     assert.ok(tile.top >= 0 && tile.bottom <= layout5.hintTop);
     assert.ok(Math.abs(tile.w - tile.h) < 0.6);
   }
-  assert.equal(layout5.tiles.length, 12, '4 rzędy po 3 kafelki');
+  assert.equal(layout5.tiles.length, 12, '12 kafelków');
+  // Plansza 4 kolumny × 3 wiersze (nie 3×4): 0–3 pierwszy rząd, 4–7 drugi, 8–11 trzeci.
+  const tileCenters = await Promise.all([...Array(12).keys()].map((i) => tileCenter(page, i)));
+  for (const rowStart of [0, 4, 8]) {
+    const rowCenters = tileCenters.slice(rowStart, rowStart + 4);
+    for (let c = 1; c < 4; c++) {
+      assert.ok(Math.abs(rowCenters[c].y - rowCenters[0].y) < 0.6, '4 kafelki w jednym rzędzie');
+      assert.ok(rowCenters[c].x > rowCenters[c - 1].x + 10, 'kafelki od lewej do prawej');
+    }
+    const spacing = rowCenters[1].x - rowCenters[0].x;
+    assert.ok(Math.abs(rowCenters[3].x - rowCenters[0].x - spacing * 3) < 1.2, 'równe odstępy w 4 kolumnach');
+  }
+  assert.ok(tileCenters[4].y > tileCenters[0].y + 10 && tileCenters[8].y > tileCenters[4].y + 10, '3 rzędy kafelków');
+  const boardBox = await page.locator('#board').boundingBox();
+  assert.ok(boardBox.width > boardBox.height, 'plansza 12 kafelków jest szersza niż wyższa (4×3)');
+  const gridColumns = await page.locator('#board').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(gridColumns, 4, 'siatka CSS ma 4 kolumny');
+  // Wysokość pól haseł jest niewielka — dzięki planszy 4×3 zostaje dużo miejsca na planszę.
   await page.screenshot({ path: path.join(outDir, '09-level5.png') });
 
   // Najpierw 7 krótkich haseł — po każdym kafelek użyty w 12-literowym haśle ma nadal ≥ 1 użycie.
   for (const word of ['raz', 'mop', 'por', 'ramy', 'para', 'ropa', 'czar']) {
     await swipe(page, PATHS[5][word]);
     state = await readState(page);
-    assert.equal(state.toast, `Odgadnięte: ${word.toLocaleUpperCase('pl-PL')}`);
+    assert.equal(state.toastVisible, false, 'odgadywanie haseł nie pokazuje toastów');
   }
   assert.deepEqual(state.tiles.map((t) => t.count), new Array(12).fill(1), 'po 7 krótkich hasłach każdy kafelek ma dokładnie 1 użycie');
   assert.ok(state.tiles.every((t) => !t.gone), 'żaden kafelek nie zniknął przed 12-literowym hasłem');
@@ -792,7 +839,8 @@ try {
 
   await dragPath(page, PATHS[5]['pomarańczowy']);
   const beforeLongResult = await page.waitForTimeout(120).then(() => readState(page));
-  assert.equal(beforeLongResult.toast, 'Odgadnięte: POMARAŃCZOWY');
+  assert.equal(beforeLongResult.toastVisible, false, 'brak toastu zasłaniającego planszę po odgadnięciu 12-literowego hasła');
+  assert.ok(!beforeLongResult.toast.startsWith('Odgadnięte'));
   assert.ok(beforeLongResult.tiles.every((t) => t.gone && t.count === 0));
   assertSolvedRows(beforeLongResult, 12, ['POMARAŃCZOWY']);
   assert.equal(beforeLongResult.groups[2].rows[0].cells.length, 12);
@@ -905,24 +953,13 @@ try {
   assert.equal(narrowState.resultHidden, true);
   narrowState = await readState(narrow.page);
   assert.equal(narrowState.pill, 'Poziom 5 z 5');
-  assert.equal(narrowState.twoCols, true, '320×568: poziom 5 przechodzi na 2 równe kolumny');
-  // Kolumny jak w tabelce: dwa wyrównane zestawy środków, symetryczne względem środka pola haseł.
-  const answersCenter = narrowState.answersRect.x + narrowState.answersRect.w / 2;
-  const shortRows = narrowState.rows.filter((r) => r.length < 7);
-  const leftColumn = shortRows.filter((r) => rowCenterX(r) < answersCenter - 1);
-  const rightColumn = shortRows.filter((r) => rowCenterX(r) > answersCenter + 1);
-  assert.equal(leftColumn.length + rightColumn.length, shortRows.length, 'każdy krótki wiersz w jednej z 2 kolumn');
-  assert.ok(leftColumn.length >= 3 && rightColumn.length >= 3, 'obie kolumny zajęte');
-  for (const r of leftColumn) assert.ok(Math.abs(rowCenterX(r) - rowCenterX(leftColumn[0])) < 1.2, 'lewa kolumna wyrównana');
-  for (const r of rightColumn) assert.ok(Math.abs(rowCenterX(r) - rowCenterX(rightColumn[0])) < 1.2, 'prawa kolumna wyrównana');
-  assert.ok(Math.abs(rowCenterX(leftColumn[0]) - answersCenter + (rowCenterX(rightColumn[0]) - answersCenter)) < 1.5, 'kolumny symetryczne');
-  const longRow = narrowState.rows.find((r) => r.length === 12);
-  assert.ok(Math.abs(rowCenterX(longRow) - answersCenter) < 1.2, '12-literowy wiersz wyśrodkowany nad kolumnami');
+  assert.equal(narrowState.twoCols, false, '320×568: poziom 5 mieści się w jednej kolumnie dzięki planszy 4×3');
 
-  // 7 krótkich haseł zaliczonych podpowiedziami (25 liter) — zostaje pierwsza litera „pomarańczowy”.
+  // 26. kliknięcie odsłania pierwszą literę 12-literowego hasła (11 placeholderów obok).
   await narrow.page.click('#btn-hint');
   await narrow.page.waitForTimeout(450);
   narrowState = await readState(narrow.page);
+  assert.equal(narrowState.twoCols, false, 'nawet z częściowo odsłoniętym 12-literowym hasłem jedna kolumna');
   const partial12 = narrowState.groups[2].rows[0];
   assert.equal(partial12.kind, 'partial');
   assert.equal(partial12.cells.length, 12);
@@ -935,7 +972,9 @@ try {
     const partial = [...document.querySelectorAll('.answer-row--partial')].find((el) => el.dataset.length === '12');
     const rect = partial.getBoundingClientRect();
     const cells = [...partial.querySelectorAll('.cell')].map((el) => el.getBoundingClientRect());
+    const shortCell = document.querySelector('.answer-row--solved .cell')?.getBoundingClientRect();
     const tiles = [...document.querySelectorAll('#board .tile')].map((el) => el.getBoundingClientRect());
+    const board = document.getElementById('board').getBoundingClientRect();
     return {
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
@@ -944,14 +983,26 @@ try {
       appClientHeight: app.clientHeight,
       partial: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
       cells: cells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
-      tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })),
+      shortCell: shortCell ? { w: shortCell.width, h: shortCell.height } : null,
+      tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height })),
       hint: { top: hint.top, bottom: hint.bottom },
+      board: { left: board.left, right: board.right, top: board.top, bottom: board.bottom, w: board.width, h: board.height },
     };
   });
   assert.ok(narrowLayout.partial.left >= 0 && narrowLayout.partial.right <= narrowLayout.innerWidth, 'wiersz 12 kratek mieści się w 320px');
   assert.ok(narrowLayout.cells.length === 12 && narrowLayout.cells.every((c) => c.left >= 0 && c.right <= narrowLayout.innerWidth));
   assert.ok(narrowLayout.scrollWidth <= narrowLayout.innerWidth, 'brak poziomego przewijania na 320px');
+  assert.ok(narrowLayout.appScrollHeight <= narrowLayout.appClientHeight + 1, '320×568: cała gra (z 12-literowym wierszem) mieści się na ekranie');
   assert.ok(narrowLayout.hint.bottom <= narrowLayout.innerHeight, 'przycisk podpowiedzi widoczny na 320×568');
+  // Kratki 12-literowego hasła są tej samej wielkości co pozostałe (bez pomniejszania).
+  assert.ok(narrowLayout.shortCell, 'brak rozwiązanych krótkich haseł');
+  for (const cell of narrowLayout.cells) {
+    assert.ok(
+      Math.abs(cell.w - narrowLayout.shortCell.w) < 0.6 && Math.abs(cell.h - narrowLayout.shortCell.h) < 0.6,
+      'wszystkie kratki tej samej wielkości',
+    );
+  }
+  assert.ok(narrowLayout.board.w > narrowLayout.board.h, 'plansza 4×3 (szersza niż wyższa)');
   for (const tile of narrowLayout.tiles) {
     assert.ok(tile.left >= 0 && tile.right <= narrowLayout.innerWidth, 'kafelek w poziomie na 320px');
     assert.ok(tile.top >= 0 && tile.bottom <= narrowLayout.hint.top, 'kafelek nad przyciskiem na 320×568');
@@ -959,7 +1010,85 @@ try {
   await narrow.page.screenshot({ path: path.join(outDir, '15-narrow-320-level5-12cells.png') });
   await narrow.context.close();
   contexts = contexts.filter((c) => c !== narrow.context);
-  step('320×568: poziom 5 z odsłoniętą pierwszą literą 12-literowego hasła mieści się bez przewijania');
+  step('320×568: poziom 5 (4×3) z odsłoniętą pierwszą literą 12-literowego hasła mieści się na jednym ekranie; kratki 12-literowego hasła są tej samej wielkości co pozostałe');
+
+  // 320×480 (bardzo niski ekran): 8 pól w jednej kolumnie nie zostawiłoby miejsca na planszę,
+  // więc pola haseł przechodzą na 2 równe kolumny — równo jak w tabelce.
+  const short = await newGamePage({ width: 320, height: 480, levelIndex: 4 });
+  contexts.push(short.context);
+  await short.page.waitForTimeout(200);
+  let shortState = await readState(short.page);
+  assert.equal(shortState.pill, 'Poziom 5 z 5');
+  assert.equal(shortState.twoCols, true, '320×480: poziom 5 przechodzi na 2 równe kolumny');
+  const answersCenter = shortState.answersRect.x + shortState.answersRect.w / 2;
+  const shortRows = shortState.rows.filter((r) => r.length < 7);
+  const leftColumn = shortRows.filter((r) => rowCenterX(r) < answersCenter - 1);
+  const rightColumn = shortRows.filter((r) => rowCenterX(r) > answersCenter + 1);
+  assert.equal(leftColumn.length + rightColumn.length, shortRows.length, 'każdy krótki wiersz w jednej z 2 kolumn');
+  assert.ok(leftColumn.length >= 3 && rightColumn.length >= 3, 'obie kolumny zajęte');
+  for (const r of leftColumn) assert.ok(Math.abs(rowCenterX(r) - rowCenterX(leftColumn[0])) < 1.2, 'lewa kolumna wyrównana');
+  for (const r of rightColumn) assert.ok(Math.abs(rowCenterX(r) - rowCenterX(rightColumn[0])) < 1.2, 'prawa kolumna wyrównana');
+  assert.ok(Math.abs(rowCenterX(leftColumn[0]) - answersCenter + (rowCenterX(rightColumn[0]) - answersCenter)) < 1.5, 'kolumny symetryczne');
+  const longRow = shortState.rows.find((r) => r.length === 12);
+  assert.ok(Math.abs(rowCenterX(longRow) - answersCenter) < 1.2, '12-literowy wiersz wyśrodkowany pod kolumnami');
+  // Wiersze w tej samej linii tabeli są wyrównane w pionie.
+  const pairedRows = leftColumn.filter((l) =>
+    rightColumn.some((r) => Math.abs(r.rect.y + r.rect.h / 2 - (l.rect.y + l.rect.h / 2)) < 2),
+  );
+  assert.ok(pairedRows.length >= 2, 'wiersze parują się w równe linie tabeli');
+
+  // 26 kliknięć podpowiedzi: 7 krótkich haseł + pierwsza litera „pomarańczowy” (12 kratek w jednym wierszu).
+  for (let i = 0; i < 26; i++) await short.page.click('#btn-hint');
+  await short.page.waitForTimeout(450);
+  shortState = await readState(short.page);
+  assert.equal(shortState.twoCols, true);
+  const shortPartial12 = shortState.groups[2].rows[0];
+  assert.equal(shortPartial12.kind, 'partial');
+  assert.equal(shortPartial12.blanks, 11);
+  const shortLayout = await short.page.evaluate(() => {
+    const app = document.getElementById('app');
+    const hint = document.getElementById('btn-hint').getBoundingClientRect();
+    const answers = document.getElementById('answers').getBoundingClientRect();
+    const partial = document.querySelector('.answer-row--partial[data-length="12"]').getBoundingClientRect();
+    const partialCells = [...document.querySelectorAll('.answer-row--partial[data-length="12"] .cell')].map((el) => el.getBoundingClientRect());
+    const shortCell = document.querySelector('.answer-row--solved .cell').getBoundingClientRect();
+    const tiles = [...document.querySelectorAll('#board .tile')].map((el) => el.getBoundingClientRect());
+    return {
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      appScrollHeight: app.scrollHeight,
+      appClientHeight: app.clientHeight,
+      answers: { left: answers.left, right: answers.right },
+      partial: { left: partial.left, right: partial.right, top: partial.top, bottom: partial.bottom },
+      partialCells: partialCells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
+      shortCell: { w: shortCell.width, h: shortCell.height },
+      tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })),
+      hint: { top: hint.top, bottom: hint.bottom },
+    };
+  });
+  assert.ok(
+    shortLayout.partial.left >= shortLayout.answers.left - 0.5 && shortLayout.partial.right <= shortLayout.answers.right + 0.5,
+    '12 kratek mieści się w polu haseł',
+  );
+  assert.ok(shortLayout.partialCells.every((c) => c.left >= 0 && c.right <= shortLayout.innerWidth));
+  for (const cell of shortLayout.partialCells) {
+    assert.ok(
+      Math.abs(cell.w - shortLayout.shortCell.w) < 0.6 && Math.abs(cell.h - shortLayout.shortCell.h) < 0.6,
+      'jednakowa wielkość kratek',
+    );
+  }
+  assert.ok(shortLayout.scrollWidth <= shortLayout.innerWidth, 'brak poziomego przewijania');
+  assert.ok(shortLayout.appScrollHeight <= shortLayout.appClientHeight + 1, '320×480: cała gra mieści się na ekranie');
+  assert.ok(shortLayout.hint.bottom <= shortLayout.innerHeight, 'przycisk podpowiedzi widoczny');
+  for (const tile of shortLayout.tiles) {
+    assert.ok(tile.left >= 0 && tile.right <= shortLayout.innerWidth);
+    assert.ok(tile.top >= 0 && tile.bottom <= shortLayout.hint.top, 'kafelek nad przyciskiem');
+  }
+  await short.page.screenshot({ path: path.join(outDir, '17-short-320x480-twocols.png') });
+  await short.context.close();
+  contexts = contexts.filter((c) => c !== short.context);
+  step('320×480: 8 pól haseł przechodzi na 2 równe kolumny jak w tabelce; 12 kratek jednakowej wielkości mieści się na ekranie');
 
   // 360×640 — typowy Android
   const android = await newGamePage({ width: 360, height: 640, levelIndex: 2 });
@@ -1012,9 +1141,10 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touch.page.waitForTimeout(120);
   const touchState = await readState(touch.page);
-  assert.equal(touchState.toast, 'Odgadnięte: STOS');
+  assertSolvedRows(touchState, 4, ['STOS']);
   assert.deepEqual(touchState.tiles.map((t) => t.count), [2, 4, 4, 1, 2, 0]);
   assert.equal(touchState.tiles[5].gone, true);
+  assert.equal(touchState.toastVisible, false, 'brak toastu po odgadnięciu hasła');
   await touch.context.close();
   contexts = contexts.filter((c) => c !== touch.context);
   step('dotyk (pointerType=touch): przeciągnięcie „stos” po 4 sąsiednich kafelkach zalicza hasło');

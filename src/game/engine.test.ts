@@ -8,6 +8,7 @@ import {
   evaluateSwipe,
   findWordPaths,
   getAnswerGroups,
+  getBoardDimensions,
   getHintWordIndex,
   getNeighbors,
   isAvailablePath,
@@ -38,35 +39,38 @@ function expectError(fn: () => unknown, pattern: RegExp): void {
 
 describe('sąsiedztwo kafelków (tylko 4 kierunki, bez przekątnych)', () => {
   it('zwraca sąsiadów wyłącznie góra/dół/lewo/prawo', () => {
-    // 2 wiersze × 3 kolumny: 0 1 2 / 3 4 5
-    expect(getNeighbors(2, 0).sort()).toEqual([1, 3]);
-    expect(getNeighbors(2, 1).sort()).toEqual([0, 2, 4]);
-    expect(getNeighbors(2, 2).sort()).toEqual([1, 5]);
-    expect(getNeighbors(2, 3).sort()).toEqual([0, 4]);
-    expect(getNeighbors(2, 4).sort()).toEqual([1, 3, 5]);
-    expect(getNeighbors(2, 5).sort()).toEqual([2, 4]);
+    // 3 kolumny × 2 wiersze: 0 1 2 / 3 4 5
+    expect(getNeighbors(3, 2, 0)).toEqual([3, 1]);
+    expect(getNeighbors(3, 2, 1).sort((a, b) => a - b)).toEqual([0, 2, 4]);
+    expect(getNeighbors(3, 2, 2).sort((a, b) => a - b)).toEqual([1, 5]);
+    expect(getNeighbors(3, 2, 3).sort((a, b) => a - b)).toEqual([0, 4]);
+    expect(getNeighbors(3, 2, 4).sort((a, b) => a - b)).toEqual([1, 3, 5]);
+    expect(getNeighbors(3, 2, 5).sort((a, b) => a - b)).toEqual([2, 4]);
   });
 
   it('nie uznaje sąsiedztwa po przekątnej', () => {
-    expect(areAdjacent(2, 0, 4)).toBe(false);
-    expect(areAdjacent(2, 2, 4)).toBe(false);
-    expect(areAdjacent(2, 1, 5)).toBe(false);
-    expect(areAdjacent(2, 3, 1)).toBe(false);
-    expect(areAdjacent(2, 0, 3)).toBe(true);
-    expect(areAdjacent(2, 1, 4)).toBe(true);
-    expect(areAdjacent(2, 1, 2)).toBe(true);
+    expect(areAdjacent(3, 2, 0, 4)).toBe(false);
+    expect(areAdjacent(3, 2, 2, 4)).toBe(false);
+    expect(areAdjacent(3, 2, 1, 5)).toBe(false);
+    expect(areAdjacent(3, 2, 3, 1)).toBe(false);
+    expect(areAdjacent(3, 2, 0, 3)).toBe(true);
+    expect(areAdjacent(3, 2, 1, 4)).toBe(true);
+    expect(areAdjacent(3, 2, 1, 2)).toBe(true);
   });
 
-  it('sąsiedztwo działa też dla plansz 3×3 i 3×4', () => {
+  it('sąsiedztwo działa dla plansz 3×3 i 4×3 (bez zawijania wierszy)', () => {
     // 3×3: 0 1 2 / 3 4 5 / 6 7 8
-    expect(getNeighbors(3, 0).sort()).toEqual([1, 3]);
-    expect(getNeighbors(3, 4).sort()).toEqual([1, 3, 5, 7]);
-    // 3×4: 0..11 (index 9 = wiersz 3, kolumna 0)
-    expect(getNeighbors(4, 9).sort((a, b) => a - b)).toEqual([6, 10]);
-    expect(getNeighbors(4, 10).sort((a, b) => a - b)).toEqual([7, 9, 11]);
-    expect(areAdjacent(4, 2, 5)).toBe(true);
-    expect(areAdjacent(4, 2, 6)).toBe(false);
-    expect(areAdjacent(4, 3, 4)).toBe(true);
+    expect(getNeighbors(3, 3, 0).sort((a, b) => a - b)).toEqual([1, 3]);
+    expect(getNeighbors(3, 3, 4).sort((a, b) => a - b)).toEqual([1, 3, 5, 7]);
+
+    // 4×3: 0 1 2 3 / 4 5 6 7 / 8 9 10 11
+    expect(getNeighbors(4, 3, 0).sort((a, b) => a - b)).toEqual([1, 4]);
+    expect(getNeighbors(4, 3, 9).sort((a, b) => a - b)).toEqual([5, 8, 10]);
+    expect(getNeighbors(4, 3, 10).sort((a, b) => a - b)).toEqual([6, 9, 11]);
+    expect(areAdjacent(4, 3, 3, 4)).toBe(false); // koniec wiersza i początek następnego nie sąsiadują
+    expect(areAdjacent(4, 3, 3, 7)).toBe(true); // pion
+    expect(areAdjacent(4, 3, 2, 6)).toBe(true); // pion
+    expect(areAdjacent(4, 3, 2, 5)).toBe(false); // przekątna
   });
 });
 
@@ -114,6 +118,7 @@ describe('findWordPaths', () => {
 
 describe('buildLevel — walidacja danych poziomu', () => {
   it('buduje poprawny poziom i wylicza liczniki oraz ścieżki', () => {
+    expect(L1.columns).toBe(3);
     expect(L1.rows).toBe(2);
     expect(L1.words.map((w) => w.word)).toEqual(['kot', 'sok', 'tok', 'kosz', 'stos']);
     expect(L1.words.map((w) => w.length)).toEqual([3, 3, 3, 4, 4]);
@@ -123,6 +128,31 @@ describe('buildLevel — walidacja danych poziomu', () => {
     const totalLetters = L1.words.reduce((sum, w) => sum + w.length, 0);
     expect(L1.initialCounts.reduce((a, b) => a + b, 0)).toBe(totalLetters);
     expect(L1.initialCounts.every((count) => count >= 1)).toBe(true);
+  });
+
+  it('dla 12 kafelków używa planszy 4 kolumny × 3 wiersze (bez zawijania wierszy)', () => {
+    expect(getBoardDimensions(6)).toEqual({ columns: 3, rows: 2 });
+    expect(getBoardDimensions(9)).toEqual({ columns: 3, rows: 3 });
+    expect(getBoardDimensions(12)).toEqual({ columns: 4, rows: 3 });
+
+    const letters = [...'abcdefghijkl'];
+    // 4 kolumny: 0 1 2 3 / 4 5 6 7 / 8 9 10 11
+    expect(findWordPaths(letters, 'abcd')).toEqual([[0, 1, 2, 3]]);
+    expect(findWordPaths(letters, 'de')).toEqual([]); // 3 i 4 to różne wiersze
+    expect(findWordPaths(letters, 'cd')).toEqual([[2, 3]]);
+    expect(findWordPaths(letters, 'dh')).toEqual([[3, 7]]); // pion
+    expect(findWordPaths(letters, 'il')).toEqual([]); // 8 i 11 to różne kolumny w tym samym wierszu
+    expect(findWordPaths(letters, 'kl')).toEqual([[10, 11]]);
+    expect(findWordPaths(letters, 'aei')).toEqual([[0, 4, 8]]);
+
+    const level = buildLevel({ id: 12, letters, words: ['abcd', 'efgh', 'ijkl'] });
+    expect(level.columns).toBe(4);
+    expect(level.rows).toBe(3);
+    expect(level.words.map((w) => w.word)).toEqual(['abcd', 'efgh', 'ijkl']);
+    expect(level.words.find((w) => w.word === 'abcd')?.path).toEqual([0, 1, 2, 3]);
+    expect(level.words.find((w) => w.word === 'efgh')?.path).toEqual([4, 5, 6, 7]);
+    expect(level.words.find((w) => w.word === 'ijkl')?.path).toEqual([8, 9, 10, 11]);
+    expect(level.initialCounts.every((count) => count >= 1)).toBe(true);
   });
 
   it('sortuje hasła rosnąco po długości, stabilnie w obrębie długości', () => {

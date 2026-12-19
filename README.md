@@ -6,12 +6,12 @@ Strona (po włączeniu GitHub Pages): <https://dasiuss.github.io/GraWSlowa/>
 
 ## Zasady gry
 
-- Plansza ma zawsze **3 kolumny**: 6 liter = 3×2, 9 liter = 3×3, 12 liter = 3×4.
+- Plansza ma **3 kolumny** dla 6 i 9 liter (6 liter = 3×2, 9 liter = 3×3), a dla 12 liter — **4 kolumny × 3 wiersze** (4×3), dzięki czemu zostaje więcej miejsca na pola haseł.
 - Słowo układasz, **przeciągając palcem** (lub myszą) po kafelkach sąsiadujących **tylko bokiem** — 4 kierunki, bez przekątnych. Każdy kafelek może być użyty w słowie najwyżej raz. Puszczenie zatwierdza słowo; minimum to 3 litery.
 - Powrót na poprzedni kafelek cofa ostatnią literę; przypadkowe muśnięcie wcześniejszego kafelka jest ignorowane.
-- **Błędne słowo** (spoza listy poziomu): czerwone kafelki, wstrząs planszy, komunikat i wyczyszczenie ścieżki — bez żadnej dodatkowej kary.
-- **Odgadnięte hasło** trafia do pól u góry, liczniki użytych kafelków spadają o 1, a kafelek z licznikiem 0 znika (zachowując swoje miejsce w siatce — pozostałe kafelki nie zmieniają pozycji).
-- Pola haseł są **pogrupowane rosnąco wg długości** i ułożone **jedno pod drugim**. Puste pole to wyłącznie **placeholdery — tyle pustych kratek, ile liter ma hasło** (bez napisów). Na wąskich/krótkich ekranach, gdy w jednej kolumnie plansza byłaby zbyt mała, pola przechodzą na **2 równe kolumny wyrównane jak w tabelce** (hasła 7-literowe i dłuższe zajmują całą szerokość).
+- **Błędne słowo** (spoza listy poziomu): delikatny czerwony sygnał i lekkie bujnięcie kafelków (maks. 2 px, 1°), neutralny komunikat **„Nie tego słowa szukaliśmy”** i wyczyszczenie ścieżki — bez żadnej dodatkowej kary.
+- **Odgadnięte hasło** trafia do pól u góry, liczniki użytych kafelków spadają o 1, a kafelek z licznikiem 0 znika (zachowując swoje miejsce w siatce — pozostałe kafelki nie zmieniają pozycji). Odgadnięcie nie wyświetla żadnego toastu, żeby nic nie zasłaniało planszy.
+- Pola haseł są **pogrupowane rosnąco wg długości** i ułożone **jedno pod drugim**. Puste pole to wyłącznie **placeholdery — tyle pustych kratek, ile liter ma hasło** (bez napisów), a **wszystkie kratki mają jednakową wielkość**, również 12-literowe. Na bardzo niskich ekranach (np. 320×480), gdy w jednej kolumnie plansza byłaby zbyt mała, pola przechodzą na **2 równe kolumny wyrównane jak w tabelce** (hasła 7-literowe i dłuższe zajmują całą szerokość).
 - **Podpowiedź** jest **nielimitowana**: każde kliknięcie odsłania kolejną literę pierwszego nieodgadniętego hasła (najkrótsze po kolei, a w obrębie długości — w kolejności pól). Odsłonięcie ostatniej litery **automatycznie zalicza hasło** (liczniki spadają, zera znikają). Jeśli gracz odgadnie hasło wcześniej, podpowiedź przechodzi do następnego.
 - Poziomy są **liniowe** (brak wyboru poziomów). Po zamknięciu/odświeżeniu gra wraca do bieżącego poziomu (poziom zaczyna się od nowa). Poziom 1–4 kończy się ekranem gratulacji z przyciskiem **„Dalej”**, poziom 5 — ekranem końcowym z przyciskiem **„Zagraj od nowa”** (reset do poziomu 1).
 - **Ustawienia**: wyciszenie dźwięków (syntezowanych w WebAudio, bez plików audio) oraz reset postępu z potwierdzeniem.
@@ -24,7 +24,7 @@ Strona (po włączeniu GitHub Pages): <https://dasiuss.github.io/GraWSlowa/>
 | 2 | 3×2 | 6 | 6 | dar, gra, ród · grad, gród · ogród | ó |
 | 3 | 3×3 | 9 | 7 | dać, los, lud, pić · opis, udać · opisać | ć |
 | 4 | 3×3 | 9 | 8 | żal, żar, sól, róg · góra, róża, żart · straż | ó, ż |
-| 5 | 3×4 | 12 | 8 | raz, mop, por · ramy, para, ropa, czar · pomarańczowy | ń, ó |
+| 5 | 4×3 | 12 | 8 | raz, mop, por · ramy, para, ropa, czar · pomarańczowy | ń, ó |
 
 Łącznie 34 hasła. Zasady doboru i walidacji danych (sprawdzane automatycznie w testach):
 

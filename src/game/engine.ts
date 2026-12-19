@@ -1,13 +1,27 @@
-export const BOARD_COLUMNS = 3;
 export const MIN_WORD_LENGTH = 3;
 
 const POLISH_WORD_RE = /^[a-ząćęłńóśźż]+$/;
 
 export type Path = number[];
 
+export interface BoardDimensions {
+  columns: number;
+  rows: number;
+}
+
+/**
+ * Wymiary planszy zależnie od liczby kafelków:
+ * 6 liter → 3×2, 9 liter → 3×3, 12 liter → 4×3 (4 kolumny mieszczą się niżej, zostawiając więcej miejsca na hasła).
+ */
+export function getBoardDimensions(tileCount: number): BoardDimensions {
+  if (tileCount === 12) return { columns: 4, rows: 3 };
+  if (tileCount > 0 && tileCount % 3 === 0) return { columns: 3, rows: tileCount / 3 };
+  throw new LevelDefinitionError(`Liczba liter (${tileCount}) musi być wielokrotnością 3.`);
+}
+
 export interface RawLevel {
   id: number;
-  /** Litery planszy od lewej do prawej, wiersz po wierszu (3 kolumny). */
+  /** Litery planszy od lewej do prawej, wiersz po wierszu (układ wg getBoardDimensions). */
   letters: string[];
   /** Hasła poziomu (małymi literami). Kolejność w obrębie tej samej długości wyznacza kolejność podpowiedzi. */
   words: string[];
@@ -23,6 +37,7 @@ export interface LevelWord {
 export interface LevelDefinition {
   id: number;
   letters: string[];
+  columns: number;
   rows: number;
   /** Posortowane rosnąco po długości (stabilnie). */
   words: LevelWord[];
@@ -121,19 +136,19 @@ export function displayWord(word: string): string {
   return word.toLocaleUpperCase('pl-PL');
 }
 
-export function getNeighbors(rows: number, index: number): number[] {
-  const row = Math.floor(index / BOARD_COLUMNS);
-  const col = index % BOARD_COLUMNS;
+export function getNeighbors(columns: number, rows: number, index: number): number[] {
+  const row = Math.floor(index / columns);
+  const col = index % columns;
   const result: number[] = [];
-  if (row > 0) result.push(index - BOARD_COLUMNS);
-  if (row < rows - 1) result.push(index + BOARD_COLUMNS);
+  if (row > 0) result.push(index - columns);
+  if (row < rows - 1) result.push(index + columns);
   if (col > 0) result.push(index - 1);
-  if (col < BOARD_COLUMNS - 1) result.push(index + 1);
+  if (col < columns - 1) result.push(index + 1);
   return result;
 }
 
-export function areAdjacent(rows: number, a: number, b: number): boolean {
-  return getNeighbors(rows, a).includes(b);
+export function areAdjacent(columns: number, rows: number, a: number, b: number): boolean {
+  return getNeighbors(columns, rows, a).includes(b);
 }
 
 /**
@@ -141,8 +156,8 @@ export function areAdjacent(rows: number, a: number, b: number): boolean {
  * które układają podane słowo na planszy.
  */
 export function findWordPaths(letters: string[], word: string): Path[] {
-  if (letters.length % BOARD_COLUMNS !== 0) return [];
-  const rows = letters.length / BOARD_COLUMNS;
+  if (letters.length === 0 || letters.length % 3 !== 0) return [];
+  const { columns, rows } = getBoardDimensions(letters.length);
   const target = normalizeLetter(word);
   if (target.length === 0 || target.length > letters.length) return [];
 
@@ -158,7 +173,7 @@ export function findWordPaths(letters: string[], word: string): Path[] {
     const candidates =
       letterPos === 0
         ? letters.map((_, i) => i)
-        : getNeighbors(rows, path[path.length - 1]);
+        : getNeighbors(columns, rows, path[path.length - 1]);
     for (const index of candidates) {
       if (used[index]) continue;
       if (letters[index] !== target[letterPos]) continue;
@@ -178,9 +193,10 @@ export function buildLevel(raw: RawLevel): LevelDefinition {
   if (!Number.isInteger(raw.id) || raw.id < 1) {
     throw new LevelDefinitionError('Identyfikator poziomu musi być dodatnią liczbą całkowitą.');
   }
-  if (raw.letters.length === 0 || raw.letters.length % BOARD_COLUMNS !== 0) {
+  if (raw.letters.length === 0 || raw.letters.length % 3 !== 0) {
     throw new LevelDefinitionError(`Poziom ${raw.id}: liczba liter musi być wielokrotnością 3.`);
   }
+  const { columns, rows } = getBoardDimensions(raw.letters.length);
   const letters = raw.letters.map(normalizeLetter);
   for (const letter of letters) {
     if (!isPolishLetter(letter)) {
@@ -235,7 +251,8 @@ export function buildLevel(raw: RawLevel): LevelDefinition {
   return {
     id: raw.id,
     letters,
-    rows: letters.length / BOARD_COLUMNS,
+    columns,
+    rows,
     words,
     initialCounts,
   };
@@ -275,7 +292,7 @@ export function isAvailablePath(state: GameState, path: Path): boolean {
     const tile = state.tiles[index];
     if (!tile || tile.remaining <= 0 || seen.has(index)) return false;
     seen.add(index);
-    if (i > 0 && !areAdjacent(state.level.rows, path[i - 1], index)) return false;
+    if (i > 0 && !areAdjacent(state.level.columns, state.level.rows, path[i - 1], index)) return false;
   }
   return true;
 }

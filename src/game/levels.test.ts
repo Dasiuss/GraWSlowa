@@ -114,16 +114,20 @@ describe('alfabet polski', () => {
 describe.each(LEVELS.map((level, index) => ({ level, index, raw: RAW_LEVELS[index] })))(
   'poziom $level.id',
   ({ level, index, raw }) => {
-    it('ma wymaganą liczbę liter, wierszy i haseł', () => {
+    it('ma wymaganą liczbę liter, wymiary planszy i haseł', () => {
       expect(level.id).toBe(index + 1);
       expect(level.letters).toHaveLength(EXPECTED_LETTER_COUNTS[index]);
-      expect(level.rows).toBe(EXPECTED_LETTER_COUNTS[index] / 3);
+      const expectedColumns = EXPECTED_LETTER_COUNTS[index] === 12 ? 4 : 3;
+      expect(level.columns).toBe(expectedColumns);
+      expect(level.rows).toBe(EXPECTED_LETTER_COUNTS[index] / expectedColumns);
+      expect(level.columns * level.rows).toBe(level.letters.length);
       expect(level.words.length).toBeGreaterThanOrEqual(5);
       expect(level.words.length).toBeLessThanOrEqual(8);
       expect(level.words.length).toBe(EXPECTED_WORD_COUNTS[index]);
     });
 
     it('każde hasło ma dokładnie jedną prostą ścieżkę ortogonalną (bez przekątnych i powtórzeń)', () => {
+      const cols = level.columns;
       for (const entry of level.words) {
         const paths = findWordPaths(level.letters, entry.word);
         expect(paths, `hasło „${entry.word}”`).toHaveLength(1);
@@ -133,10 +137,13 @@ describe.each(LEVELS.map((level, index) => ({ level, index, raw: RAW_LEVELS[inde
         for (let i = 1; i < entry.path.length; i++) {
           const a = entry.path[i - 1];
           const b = entry.path[i];
-          expect(areAdjacent(level.rows, a, b), `krok ${a}→${b} w „${entry.word}”`).toBe(true);
+          expect(
+            areAdjacent(level.columns, level.rows, a, b),
+            `krok ${a}→${b} w „${entry.word}”`,
+          ).toBe(true);
           // tylko bokiem: różnica wiersza + różnica kolumny = 1
-          const dr = Math.abs(Math.floor(a / 3) - Math.floor(b / 3));
-          const dc = Math.abs((a % 3) - (b % 3));
+          const dr = Math.abs(Math.floor(a / cols) - Math.floor(b / cols));
+          const dc = Math.abs((a % cols) - (b % cols));
           expect(dr + dc).toBe(1);
         }
         expect(entry.path.map((i) => level.letters[i]).join('')).toBe(entry.word);
@@ -203,6 +210,26 @@ describe('zestaw poziomów — reguły globalne', () => {
     expect(LEVELS.map((l) => l.letters.length)).toEqual([6, 6, 9, 9, 12]);
     expect(LEVELS.map((l) => l.words.length)).toEqual([5, 6, 7, 8, 8]);
     expect([...EXPECTED_WORD_COUNTS].sort((a, b) => a - b)).toEqual([...EXPECTED_WORD_COUNTS]);
+    // plansze: 3×2, 3×2, 3×3, 3×3 oraz 4×3 dla 12 liter
+    expect(LEVELS.map((l) => [l.columns, l.rows])).toEqual([
+      [3, 2],
+      [3, 2],
+      [3, 3],
+      [3, 3],
+      [4, 3],
+    ]);
+  });
+
+  it('poziom 5 ma planszę 4×3 z 12-literowym hasłem „pomarańczowy” przechodzącym przez wszystkie kafelki', () => {
+    const level5 = LEVELS[4];
+    expect(level5.columns).toBe(4);
+    expect(level5.rows).toBe(3);
+    expect(level5.letters.join('')).toBe('pomyarawńczo');
+    const longWord = level5.words.find((w) => w.word === 'pomarańczowy');
+    expect(longWord?.path).toEqual([0, 1, 2, 6, 5, 4, 8, 9, 10, 11, 7, 3]);
+    expect(new Set(longWord?.path).size).toBe(12);
+    // pierwsze 4 kafelki to pierwszy wiersz: p o m y
+    expect(level5.letters.slice(0, 4).join('')).toBe('pomy');
   });
 
   it('tylko poziom 12-literowy ma hasło 12-literowe i jest ono jedyne', () => {

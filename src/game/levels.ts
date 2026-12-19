@@ -5,7 +5,7 @@ function letters(flat: string): string[] {
 }
 
 /**
- * Poziomy gry (5 poziomów, plansze 3×2, 3×2, 3×3, 3×3, 3×4).
+ * Poziomy gry (5 poziomów; plansze: 3×2, 3×2, 3×3, 3×3 oraz 4×3 dla 12 liter).
  *
  * Zasady doboru haseł:
  *  - pospolite, codzienne wyrazy i podstawowe formy (bez nazw własnych, skrótów, wulgaryzmów),
@@ -43,8 +43,8 @@ export const RAW_LEVELS: RawLevel[] = [
   },
   {
     id: 5,
-    // p a ń / o r c / m a z / y w o
-    letters: letters('pańorcmazywo'),
+    // 4 kolumny × 3 wiersze: p o m y / a r a w / ń c z o
+    letters: letters('pomyarawńczo'),
     words: ['raz', 'mop', 'por', 'ramy', 'para', 'ropa', 'czar', 'pomarańczowy'],
   },
 ];

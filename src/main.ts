@@ -89,7 +89,7 @@ const btnResultPrimary = byId<HTMLButtonElement>('btn-result-primary');
 
 type Phase = 'playing' | 'complete' | 'final';
 type ModalKind = 'settings' | 'result';
-type ToastTone = 'info' | 'error' | 'success';
+type ToastTone = 'info' | 'error';
 
 const sound = new SoundEngine();
 let settings: Settings = loadSettings();
@@ -141,7 +141,8 @@ function buildBoard(): void {
   tileEls = [];
   tileCountEls = [];
   pathPolyline = null;
-  boardEl.classList.remove('board--shake');
+  boardEl.style.setProperty('--cols', String(game.level.columns));
+  boardEl.style.setProperty('--rows', String(game.level.rows));
 
   const fragment = document.createDocumentFragment();
 
@@ -238,12 +239,12 @@ const MIN_TILE_FOR_SINGLE_COLUMN = 62;
 /** Wylicza rozmiar kafelka i odstęp możliwe jak największe w danym obszarze. */
 function computeTileSize(
   rect: { width: number; height: number },
+  columns: number,
   rows: number,
 ): { size: number; gap: number; rawSize: number } {
-  const cols = 3;
   const availW = Math.max(0, rect.width - 12);
   const availH = Math.max(0, rect.height - 12);
-  const maxByW = availW / (cols + (cols - 1) * GAP_RATIO);
+  const maxByW = availW / (columns + (columns - 1) * GAP_RATIO);
   const maxByH = availH / (rows + (rows - 1) * GAP_RATIO);
   const rawSize = Math.min(maxByW, maxByH);
   const size = Math.max(46, Math.min(120, Math.floor(rawSize)));
@@ -256,7 +257,8 @@ function fitBoard(): void {
   if (tileEls.length === 0) return;
   const rect = playAreaEl.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
-  const { size, gap } = computeTileSize(rect, game.level.rows);
+  const { columns, rows } = game.level;
+  const { size, gap } = computeTileSize(rect, columns, rows);
   boardEl.style.setProperty('--tile', `${size}px`);
   boardEl.style.setProperty('--gap', `${gap}px`);
   updatePathLine();
@@ -269,13 +271,13 @@ function fitBoard(): void {
  */
 function updateAnswersLayout(): void {
   if (tileEls.length === 0) return;
-  const rows = game.level.rows;
+  const { columns, rows } = game.level;
   answersEl.classList.remove('answers--two');
 
   const rect = playAreaEl.getBoundingClientRect();
   const availW = Math.max(0, rect.width - 12);
   const availH = Math.max(0, rect.height - 12);
-  const widthBound = availW / (3 + 2 * GAP_RATIO);
+  const widthBound = availW / (columns + (columns - 1) * GAP_RATIO);
   const heightBound = availH / (rows + (rows - 1) * GAP_RATIO);
 
   if (heightBound < MIN_TILE_FOR_SINGLE_COLUMN && widthBound > heightBound) {
@@ -300,10 +302,11 @@ function canUseTile(index: number): boolean {
 }
 
 function areOrthogonalNeighbors(a: number, b: number): boolean {
-  const colA = a % 3;
-  const colB = b % 3;
-  const rowA = Math.floor(a / 3);
-  const rowB = Math.floor(b / 3);
+  const columns = game.level.columns;
+  const colA = a % columns;
+  const colB = b % columns;
+  const rowA = Math.floor(a / columns);
+  const rowB = Math.floor(b / columns);
   return Math.abs(colA - colB) + Math.abs(rowA - rowB) === 1;
 }
 
@@ -424,19 +427,15 @@ function finalizeSwipe(): void {
     return;
   }
 
-  // Błędne słowo: czerwony sygnał, wstrząs planszy, wyczyszczenie ścieżki, bez kary.
+  // Błędne słowo: delikatny czerwony sygnał, neutralny komunikat, wyczyszczenie ścieżki, bez kary.
   clearSelection();
   flashWrong(path);
   sound.play('error');
-  showToast('Nie ma takiego słowa', 'error');
+  showToast('Nie tego słowa szukaliśmy', 'error');
 }
 
 function flashWrong(tiles: number[]): void {
   wrongTiles = [...tiles];
-  boardEl.classList.remove('board--shake');
-  void boardEl.offsetWidth;
-  boardEl.classList.add('board--shake');
-
   wrongTiles.forEach((index) => tileEls[index]?.classList.remove('tile--wrong'));
   void boardEl.offsetWidth;
   wrongTiles.forEach((index) => tileEls[index]?.classList.add('tile--wrong'));
@@ -445,10 +444,9 @@ function flashWrong(tiles: number[]): void {
   const flashed = wrongTiles;
   wrongTimer = window.setTimeout(() => {
     wrongTimer = null;
-    boardEl.classList.remove('board--shake');
     flashed.forEach((index) => tileEls[index]?.classList.remove('tile--wrong'));
     if (wrongTiles === flashed) wrongTiles = [];
-  }, 460);
+  }, 400);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -526,10 +524,9 @@ function updateControls(): void {
 
 /** Wywoływane po poprawnym odgadnięciu hasła (ręcznie lub przez podpowiedź). */
 function afterSolve(wordIndex: number): void {
+  // Bez toastu „Odgadnięte: …” — pola u góry i znikające kafelki pokazują wynik, a gracz widzi całą planszę.
   syncBoard();
   renderAnswers({ justSolved: wordIndex });
-  const word = game.words[wordIndex];
-  if (word) showToast(`Odgadnięte: ${displayWord(word.word)}`, 'success');
 
   if (isLevelComplete(game)) {
     handleLevelComplete();
@@ -740,7 +737,6 @@ function startLevel(index: number): void {
     wrongTimer = null;
   }
   wrongTiles = [];
-  boardEl.classList.remove('board--shake');
 
   levelIndex = Math.max(0, Math.min(LEVELS.length - 1, Math.trunc(index)));
   game = createGameState(LEVELS[levelIndex]);
