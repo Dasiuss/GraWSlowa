@@ -4,9 +4,12 @@ import {
   STORAGE_KEYS,
   loadProgress,
   loadSettings,
+  loadVeryHardProgress,
   resetProgress,
+  resetVeryHardProgress,
   saveProgress,
   saveSettings,
+  saveVeryHardProgress,
   type KeyValueStorage,
 } from './storage';
 
@@ -107,6 +110,67 @@ describe('zapis postępu (localStorage)', () => {
   });
 });
 
+describe('postęp trybu bardzo trudnego (osobny klucz localStorage)', () => {
+  it('domyślnie zaczyna od poziomu 1 i zapisuje własny levelIndex', () => {
+    const { storage, data } = createMemoryStorage();
+    expect(loadVeryHardProgress(30, storage)).toEqual({ levelIndex: 0 });
+    expect(saveVeryHardProgress({ levelIndex: 7 }, storage)).toBe(true);
+    expect(loadVeryHardProgress(30, storage)).toEqual({ levelIndex: 7 });
+    expect(data.get(STORAGE_KEYS.veryHardProgress)).toBe(JSON.stringify({ levelIndex: 7 }));
+    expect(data.has(STORAGE_KEYS.progress)).toBe(false);
+  });
+
+  it('nie miesza się z postępem trybów normalnego i trudnego', () => {
+    const { storage } = createMemoryStorage();
+    saveProgress({ levelIndex: 19, normalResumeIndex: 4 }, storage);
+    saveVeryHardProgress({ levelIndex: 12 }, storage);
+    expect(loadProgress(30, storage)).toEqual({ levelIndex: 19, normalResumeIndex: 4 });
+    expect(loadVeryHardProgress(30, storage)).toEqual({ levelIndex: 12 });
+    expect(resetVeryHardProgress(storage)).toBe(true);
+    expect(loadVeryHardProgress(30, storage)).toEqual({ levelIndex: 0 });
+    expect(loadProgress(30, storage)).toEqual({ levelIndex: 19, normalResumeIndex: 4 });
+  });
+
+  it('odrzuca uszkodzone dane i indeksy spoza zakresu', () => {
+    expect(
+      loadVeryHardProgress(
+        30,
+        createMemoryStorage({ [STORAGE_KEYS.veryHardProgress]: '{nie-json' }).storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+    expect(
+      loadVeryHardProgress(
+        30,
+        createMemoryStorage({ [STORAGE_KEYS.veryHardProgress]: JSON.stringify({ levelIndex: 99 }) })
+          .storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+    expect(
+      loadVeryHardProgress(
+        30,
+        createMemoryStorage({ [STORAGE_KEYS.veryHardProgress]: JSON.stringify({ levelIndex: '2' }) })
+          .storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+    expect(
+      loadVeryHardProgress(
+        5,
+        createMemoryStorage({ [STORAGE_KEYS.veryHardProgress]: JSON.stringify({ levelIndex: 10 }) })
+          .storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+  });
+
+  it('bezpiecznie obchodzi się z brakiem dostępu do pamięci', () => {
+    expect(loadVeryHardProgress(30, null)).toEqual({ levelIndex: 0 });
+    expect(saveVeryHardProgress({ levelIndex: 2 }, null)).toBe(false);
+    expect(resetVeryHardProgress(null)).toBe(false);
+    expect(loadVeryHardProgress(30, throwingStorage)).toEqual({ levelIndex: 0 });
+    expect(saveVeryHardProgress({ levelIndex: 2 }, throwingStorage)).toBe(false);
+    expect(resetVeryHardProgress(throwingStorage)).toBe(false);
+  });
+});
+
 describe('ustawienia', () => {
   it('domyślnie dźwięki są włączone, a tryb to normalny', () => {
     const { storage } = createMemoryStorage();
@@ -121,6 +185,19 @@ describe('ustawienia', () => {
     expect(data.get(STORAGE_KEYS.settings)).toBe(JSON.stringify({ sound: false, difficulty: 'hard' }));
     saveSettings({ sound: true, difficulty: 'normal' }, storage);
     expect(loadSettings(storage)).toEqual({ sound: true, difficulty: 'normal' });
+  });
+
+  it('zapisuje i odczytuje trzeci tryb — bardzo trudny', () => {
+    const { storage, data } = createMemoryStorage();
+    expect(saveSettings({ sound: true, difficulty: 'very-hard' }, storage)).toBe(true);
+    expect(loadSettings(storage)).toEqual({ sound: true, difficulty: 'very-hard' });
+    expect(data.get(STORAGE_KEYS.settings)).toBe(
+      JSON.stringify({ sound: true, difficulty: 'very-hard' }),
+    );
+    // stare wpisy nadal działają
+    expect(
+      loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: JSON.stringify({ sound: false, difficulty: 'hard' }) }).storage),
+    ).toEqual({ sound: false, difficulty: 'hard' });
   });
 
   it('w razie uszkodzonych danych wraca do wartości domyślnych', () => {
@@ -150,6 +227,7 @@ describe('brak dostępu do pamięci (tryb prywatny / błędy)', () => {
     expect(resetProgress(null)).toBe(false);
     expect(loadSettings(null)).toEqual({ sound: true, difficulty: 'normal' });
     expect(saveSettings({ sound: false, difficulty: 'hard' }, null)).toBe(false);
+    expect(saveSettings({ sound: true, difficulty: 'very-hard' }, null)).toBe(false);
 
     expect(loadProgress(5, throwingStorage)).toEqual({ levelIndex: 0 });
     expect(saveProgress({ levelIndex: 2 }, throwingStorage)).toBe(false);

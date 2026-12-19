@@ -11,7 +11,8 @@ export interface LevelRules {
   expectedId?: number;
   expectedLetterCount?: number;
   minWords: number;
-  maxWords: number;
+  /** Brak górnego limitu, gdy nie podano. */
+  maxWords?: number;
   minWordLength?: number;
 }
 
@@ -19,6 +20,7 @@ export interface LevelStats {
   id: number;
   letterCount: number;
   wordCount: number;
+  columns: number;
   rows: number;
   maxWordLength: number;
   lengths: number[];
@@ -45,8 +47,8 @@ export function validateRawLevel(raw: RawLevel, rules: LevelRules): LevelValidat
   if (rules.expectedId !== undefined && raw.id !== rules.expectedId) {
     errors.push(`${label}: oczekiwane id ${rules.expectedId}, otrzymano ${raw.id}.`);
   }
-  if (raw.letters.length === 0 || raw.letters.length % 3 !== 0) {
-    errors.push(`${label}: liczba liter musi być wielokrotnością 3.`);
+  if (raw.letters.length === 0 || (raw.letters.length % 3 !== 0 && raw.letters.length !== 16)) {
+    errors.push(`${label}: liczba liter musi być wielokrotnością 3 lub wynosić 16.`);
   }
   if (rules.expectedLetterCount !== undefined && raw.letters.length !== rules.expectedLetterCount) {
     errors.push(
@@ -60,9 +62,12 @@ export function validateRawLevel(raw: RawLevel, rules: LevelRules): LevelValidat
     }
   });
 
-  if (raw.words.length < rules.minWords || raw.words.length > rules.maxWords) {
+  const overMax = rules.maxWords !== undefined && raw.words.length > rules.maxWords;
+  if (raw.words.length < rules.minWords || overMax) {
     errors.push(
-      `${label}: liczba haseł musi mieścić się w zakresie ${rules.minWords}–${rules.maxWords}, jest ${raw.words.length}.`,
+      rules.maxWords === undefined
+        ? `${label}: liczba haseł musi wynosić co najmniej ${rules.minWords}, jest ${raw.words.length}.`
+        : `${label}: liczba haseł musi mieścić się w zakresie ${rules.minWords}–${rules.maxWords}, jest ${raw.words.length}.`,
     );
   }
 
@@ -120,6 +125,7 @@ export function validateRawLevel(raw: RawLevel, rules: LevelRules): LevelValidat
       id: built.id,
       letterCount: built.letters.length,
       wordCount: built.words.length,
+      columns: built.columns,
       rows: built.rows,
       maxWordLength: Math.max(...built.words.map((entry) => entry.length)),
       lengths: built.words.map((entry) => entry.length),

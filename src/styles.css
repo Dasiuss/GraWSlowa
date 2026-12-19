@@ -297,7 +297,11 @@ body {
 .answers--two .answer-row[data-length='9'],
 .answers--two .answer-row[data-length='10'],
 .answers--two .answer-row[data-length='11'],
-.answers--two .answer-row[data-length='12'] {
+.answers--two .answer-row[data-length='12'],
+.answers--two .answer-row[data-length='13'],
+.answers--two .answer-row[data-length='14'],
+.answers--two .answer-row[data-length='15'],
+.answers--two .answer-row[data-length='16'] {
   grid-column: 1 / -1;
 }
 
@@ -313,6 +317,15 @@ body {
   align-items: center;
   justify-content: center;
   max-width: 100%;
+}
+
+/* Tryb bardzo trudny: hasła 13–16-literowe muszą zmieścić się nawet na 320 px. */
+.answer-row[data-length='13'],
+.answer-row[data-length='14'],
+.answer-row[data-length='15'],
+.answer-row[data-length='16'] {
+  --cell: clamp(14px, 4.2vw, 25px);
+  --cell-gap: 1px;
 }
 
 /* Hasła układane są jedno pod drugim; dodatkowy odstęp oddziela grupy o różnej długości */
@@ -934,7 +947,7 @@ body {
 
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
@@ -942,15 +955,16 @@ body {
 }
 
 .segmented__btn {
-  min-height: 38px;
-  padding: 8px 10px;
+  min-height: 42px;
+  padding: 8px 5px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: #2a608f;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 800;
+  line-height: 1.15;
   cursor: pointer;
   touch-action: manipulation;
   transition:

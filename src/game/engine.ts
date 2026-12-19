@@ -11,12 +11,16 @@ export interface BoardDimensions {
 
 /**
  * Wymiary planszy zależnie od liczby kafelków:
- * 6 liter → 3×2, 9 liter → 3×3, 12 liter → 4×3 (4 kolumny mieszczą się niżej, zostawiając więcej miejsca na hasła).
+ * 6 liter → 3×2, 9 liter → 3×3, 12 liter → 4×3 (4 kolumny mieszczą się niżej, zostawiając więcej miejsca na hasła),
+ * 16 liter → 4×4 (tryb bardzo trudny).
  */
 export function getBoardDimensions(tileCount: number): BoardDimensions {
+  if (tileCount === 16) return { columns: 4, rows: 4 };
   if (tileCount === 12) return { columns: 4, rows: 3 };
   if (tileCount > 0 && tileCount % 3 === 0) return { columns: 3, rows: tileCount / 3 };
-  throw new LevelDefinitionError(`Liczba liter (${tileCount}) musi być wielokrotnością 3.`);
+  throw new LevelDefinitionError(
+    `Liczba liter (${tileCount}) musi być wielokrotnością 3 lub wynosić 16.`,
+  );
 }
 
 export interface RawLevel {
@@ -156,7 +160,7 @@ export function areAdjacent(columns: number, rows: number, a: number, b: number)
  * które układają podane słowo na planszy.
  */
 export function findWordPaths(letters: string[], word: string): Path[] {
-  if (letters.length === 0 || letters.length % 3 !== 0) return [];
+  if (letters.length === 0 || (letters.length % 3 !== 0 && letters.length !== 16)) return [];
   const { columns, rows } = getBoardDimensions(letters.length);
   const target = normalizeLetter(word);
   if (target.length === 0 || target.length > letters.length) return [];
@@ -193,8 +197,10 @@ export function buildLevel(raw: RawLevel): LevelDefinition {
   if (!Number.isInteger(raw.id) || raw.id < 1) {
     throw new LevelDefinitionError('Identyfikator poziomu musi być dodatnią liczbą całkowitą.');
   }
-  if (raw.letters.length === 0 || raw.letters.length % 3 !== 0) {
-    throw new LevelDefinitionError(`Poziom ${raw.id}: liczba liter musi być wielokrotnością 3.`);
+  if (raw.letters.length === 0 || (raw.letters.length % 3 !== 0 && raw.letters.length !== 16)) {
+    throw new LevelDefinitionError(
+      `Poziom ${raw.id}: liczba liter musi być wielokrotnością 3 lub wynosić 16.`,
+    );
   }
   const { columns, rows } = getBoardDimensions(raw.letters.length);
   const letters = raw.letters.map(normalizeLetter);

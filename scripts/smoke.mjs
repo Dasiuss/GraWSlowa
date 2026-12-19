@@ -17,10 +17,12 @@ const PORT = 4173;
 const BASE = `http://127.0.0.1:${PORT}/GraWSlowa/`;
 const PROGRESS_KEY = 'gra-w-slowa:progress:v1';
 const SETTINGS_KEY = 'gra-w-slowa:settings:v1';
+const VERY_HARD_PROGRESS_KEY = 'gra-w-slowa:progress-very-hard:v1';
 const TOTAL_LEVELS = 30;
 const HARD_START_LEVEL = 20;
 const NORMAL_TOTAL_WORDS = 202;
 const HARD_TOTAL_WORDS = 76;
+const VERY_HARD_TOTAL_WORDS = 163;
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -43,6 +45,9 @@ if (!executablePath) {
 /* -------------------------------------------------------------------------- */
 
 const RAW_LEVEL_DEFS = JSON.parse(readFileSync(new URL('./level-data.json', import.meta.url), 'utf8'));
+const RAW_VERY_HARD_LEVEL_DEFS = JSON.parse(
+  readFileSync(new URL('./very-hard-level-data.json', import.meta.url), 'utf8'),
+);
 
 function neighbors(columns, rows, index) {
   const row = Math.floor(index / columns);
@@ -99,6 +104,53 @@ function buildLevels() {
   });
 }
 
+function buildVeryHardLevels() {
+  assert.equal(RAW_VERY_HARD_LEVEL_DEFS.length, TOTAL_LEVELS, '30 poziomów bardzo trudnych w danych');
+  return RAW_VERY_HARD_LEVEL_DEFS.map((def, index) => {
+    assert.equal(def.id, index + 1);
+    const expectedLetters = [9, 12, 16][index % 3];
+    assert.equal(def.letters.length, expectedLetters, `VH L${def.id}: rozmiar planszy`);
+    assert.equal(def.letters.length, def.columns * def.rows);
+    const expectedDims =
+      expectedLetters === 9
+        ? { columns: 3, rows: 3 }
+        : expectedLetters === 12
+          ? { columns: 4, rows: 3 }
+          : { columns: 4, rows: 4 };
+    assert.deepEqual(
+      { columns: def.columns, rows: def.rows },
+      expectedDims,
+      `VH L${def.id}: wymiary`,
+    );
+    assert.ok(def.words.length >= 5, `VH L${def.id}: min. 5 haseł`);
+    assert.equal(new Set(def.words).size, def.words.length, `VH L${def.id}: brak duplikatów`);
+    const chars = [...def.letters];
+    const solverWords = def.words.map((word) => {
+      assert.ok(word.length >= 7, `VH L${def.id}: „${word}” ma >6 liter`);
+      assert.ok(word.length <= chars.length, `VH L${def.id}: „${word}” nie dłuższe niż plansza`);
+      const paths = findAllPaths(chars, def.columns, def.rows, word);
+      assert.equal(
+        paths.length,
+        1,
+        `VH L${def.id}: hasło „${word}” musi mieć dokładnie 1 ścieżkę (ma ${paths.length})`,
+      );
+      return { word, path: paths[0], display: word.toLocaleUpperCase('pl-PL') };
+    });
+    // Po posortowaniu rosnąco po długości (stabilnie) jak w silniku.
+    const sortedWords = def.words.map((word) => ({ word })).sort((a, b) => a.word.length - b.word.length);
+    assert.deepEqual(
+      sortedWords.map((w) => w.word),
+      def.words,
+      `VH L${def.id}: lista haseł posortowana rosnąco wg długości`,
+    );
+    const counts = new Array(chars.length).fill(0);
+    for (const w of solverWords) for (const tile of w.path) counts[tile] += 1;
+    assert.deepEqual(counts, def.initialCounts, `VH L${def.id}: liczniki zgodne ze ścieżkami`);
+    assert.ok(counts.every((c) => c >= 1), `VH L${def.id}: każdy kafelek użyty`);
+    return { ...def, tiles: chars.map((ch) => ch.toLocaleUpperCase('pl-PL')), solverWords, counts };
+  });
+}
+
 const LEVELS = buildLevels();
 const LEVEL = (id) => LEVELS[id - 1];
 const allWords = LEVELS.flatMap((l) => l.solverWords.map((w) => w.word));
@@ -108,6 +160,26 @@ assert.equal(
   LEVELS.slice(HARD_START_LEVEL - 1).reduce((sum, l) => sum + l.solverWords.length, 0),
   HARD_TOTAL_WORDS,
   'liczba haseł w trybie trudnym',
+);
+
+const VERY_HARD_LEVELS = buildVeryHardLevels();
+const VH_LEVEL = (id) => VERY_HARD_LEVELS[id - 1];
+const vhAllWords = VERY_HARD_LEVELS.flatMap((l) => l.solverWords.map((w) => w.word));
+assert.equal(vhAllWords.length, VERY_HARD_TOTAL_WORDS, 'łączna liczba haseł trybu bardzo trudnego');
+assert.equal(
+  VERY_HARD_LEVELS.filter((l) => l.letters.length === 9).length,
+  10,
+  '10 plansz 9-literowych',
+);
+assert.equal(
+  VERY_HARD_LEVELS.filter((l) => l.letters.length === 12).length,
+  10,
+  '10 plansz 12-literowych',
+);
+assert.equal(
+  VERY_HARD_LEVELS.filter((l) => l.letters.length === 16).length,
+  10,
+  '10 plansz 16-literowych',
 );
 
 const server = spawn(
@@ -157,6 +229,7 @@ async function newGamePage({
   difficulty = undefined,
   sound = undefined,
   normalResumeIndex = undefined,
+  veryHardLevelIndex = undefined,
 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'pl-PL', hasTouch, isMobile: hasTouch });
   const writes = [];
@@ -168,6 +241,9 @@ async function newGamePage({
     const progress = { levelIndex };
     if (normalResumeIndex !== undefined) progress.normalResumeIndex = normalResumeIndex;
     writes.push([PROGRESS_KEY, JSON.stringify(progress)]);
+  }
+  if (veryHardLevelIndex !== undefined) {
+    writes.push([VERY_HARD_PROGRESS_KEY, JSON.stringify({ levelIndex: veryHardLevelIndex })]);
   }
   if (writes.length) {
     await context.addInitScript((entries) => {
@@ -266,6 +342,7 @@ async function readState(page) {
       hintDisabled: document.getElementById('btn-hint').disabled,
       progress: localStorage.getItem('gra-w-slowa:progress:v1'),
       settings: localStorage.getItem('gra-w-slowa:settings:v1'),
+      veryHardProgress: localStorage.getItem('gra-w-slowa:progress-very-hard:v1'),
     };
   });
 }
@@ -276,6 +353,10 @@ function parseProgress(state) {
 
 function parseSettings(state) {
   return state.settings === null ? null : JSON.parse(state.settings);
+}
+
+function parseVeryHardProgress(state) {
+  return state.veryHardProgress === null ? null : JSON.parse(state.veryHardProgress);
 }
 
 function expectedShape(level) {
@@ -327,15 +408,18 @@ async function waitForResult(page, settle = 120) {
 const rowCenterX = (row) => row.rect.x + row.rect.w / 2;
 
 async function verifyResult(page, level, opts = {}) {
-  const { hard = false, settle = 120, expectedProgress = undefined } = opts;
+  const { hard = false, veryHard = false, settle = 120, expectedProgress = undefined } = opts;
   await waitForResult(page, settle);
   const state = await readState(page);
   assert.equal(state.resultHidden, false);
   const isFinal = level.id === TOTAL_LEVELS;
   if (isFinal) {
     assert.equal(await page.locator('#result-title').textContent(), 'Mistrz słowa!');
-    assert.equal(await page.locator('#result-kicker').textContent(), hard ? 'Ekran końcowy — tryb trudny' : 'Ekran końcowy');
-    if (!hard) {
+    assert.equal(
+      await page.locator('#result-kicker').textContent(),
+      veryHard ? 'Ekran końcowy — tryb bardzo trudny' : hard ? 'Ekran końcowy — tryb trudny' : 'Ekran końcowy',
+    );
+    if (!hard && !veryHard) {
       assert.deepEqual(await page.locator('#result-stats .stat-chip').allTextContents(), [
         '30 poziomów',
         `${NORMAL_TOTAL_WORDS} hasła`,
@@ -354,7 +438,15 @@ async function verifyResult(page, level, opts = {}) {
   if (expectedProgress !== undefined) {
     assert.deepEqual(parseProgress(state), expectedProgress, `L${level.id}: zapis postępu`);
   } else if (!isFinal) {
-    assert.deepEqual(parseProgress(state), { levelIndex: level.id }, `L${level.id}: zapis postępu`);
+    if (veryHard) {
+      assert.deepEqual(
+        parseVeryHardProgress(state),
+        { levelIndex: level.id },
+        `VH L${level.id}: zapis postępu bardzo trudnego`,
+      );
+    } else {
+      assert.deepEqual(parseProgress(state), { levelIndex: level.id }, `L${level.id}: zapis postępu`);
+    }
   }
   return state;
 }
@@ -362,7 +454,10 @@ async function verifyResult(page, level, opts = {}) {
 async function solveAndFinish(page, level, opts = {}) {
   const words = opts.words ?? level.solverWords;
   // 12-literowe hasło na końcu — sprawdzamy, że krótkie hasła nie odbierają mu ścieżki.
-  const order = [...words.filter((w) => w.word.length !== 12), ...words.filter((w) => w.word.length === 12)];
+  // W trybie bardzo trudnym najdłuższe hasło (do 16 liter) również układamy na końcu.
+  const order = opts.veryHard
+    ? [...words].sort((a, b) => a.word.length - b.word.length)
+    : [...words.filter((w) => w.word.length !== 12), ...words.filter((w) => w.word.length === 12)];
   for (const w of order) await swipe(page, w.path);
   return verifyResult(page, level, opts);
 }
@@ -1270,6 +1365,325 @@ try {
     await small.context.close();
     extraContexts.pop();
     step('320×480: komunikat o błędnym słowie pojawia się przy przycisku podpowiedzi i nie zasłania liter');
+  }
+
+  /* ---------------------------- 14. Tryb bardzo trudny: ustawienia, start, zapis/wznowienie ---------------------------- */
+  console.log('\n[14] Tryb bardzo trudny: wybór w ustawieniach, start od L1, zapis/wznowienie, zachowanie normalnego postępu');
+
+  {
+    const vh = await newGamePage({ levelIndex: 4 }); // normalny postęp: poziom 5 (indeks 4)
+    extraContexts.push(vh.context);
+    const vp = vh.page;
+    let vs = await readState(vp);
+    assertLevelShape(vs, LEVEL(5));
+
+    await vp.click('#btn-settings');
+    await vp.waitForSelector('#modal-settings:not([hidden])');
+    assert.equal(await vp.locator('#difficulty-very-hard').getAttribute('role'), 'radio');
+    assert.equal(await vp.locator('#difficulty-very-hard').getAttribute('aria-checked'), 'false');
+    await vp.click('#difficulty-very-hard');
+    await vp.waitForSelector('#modal-settings', { state: 'hidden' });
+    await vp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 1 z 30');
+    await vp.waitForTimeout(160);
+    vs = await readState(vp);
+    assertLevelShape(vs, VH_LEVEL(1));
+    assert.equal(VH_LEVEL(1).columns, 3);
+    assert.equal(VH_LEVEL(1).rows, 3);
+    assert.equal(vs.tiles.length, 9);
+    assert.deepEqual(parseSettings(vs), { sound: true, difficulty: 'very-hard' });
+    assert.deepEqual(parseProgress(vs), { levelIndex: 4 }, 'normalny postęp zachowany po wejściu do bardzo trudnego');
+    assert.equal(parseVeryHardProgress(vs), null, 'brak zapisu bardzo trudnego przed ukończeniem poziomu');
+    assert.equal(vs.toast, 'Tryb bardzo trudny: poziom 1 — plansze 9, 12 i 16 liter');
+    assert.ok(vs.toastClass.includes('toast--show'));
+    await vp.screenshot({ path: path.join(outDir, '17-very-hard-level1.png') });
+
+    await vp.click('#btn-settings');
+    await vp.waitForSelector('#modal-settings:not([hidden])');
+    assert.equal(await vp.locator('#difficulty-very-hard').getAttribute('aria-checked'), 'true');
+    assert.equal(await vp.locator('#difficulty-normal').getAttribute('aria-checked'), 'false');
+    assert.equal(await vp.locator('#difficulty-hard').getAttribute('aria-checked'), 'false');
+    const vhHint = await vp.locator('#difficulty-hint').textContent();
+    assert.match(vhHint, /30 poziomów/);
+    assert.match(vhHint, /9\/12\/16/);
+    assert.match(vhHint, /słowa >6 liter/);
+    await vp.screenshot({ path: path.join(outDir, '18-very-hard-settings.png') });
+    await vp.click('#btn-settings-close');
+    await vp.waitForSelector('#modal-settings', { state: 'hidden' });
+
+    // Ukończenie L1 (3×3): własny zapis postępu, normalny postęp nietknięty.
+    vs = await solveAndFinish(vp, VH_LEVEL(1), { veryHard: true });
+    assert.deepEqual(parseProgress(vs), { levelIndex: 4 }, 'normalny postęp nadal zachowany po L1 bardzo trudnego');
+    assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 1 });
+    assert.deepEqual(await vp.locator('#result-stats .stat-chip').allTextContents(), [
+      'Hasła: 5',
+      'Bez podpowiedzi!',
+    ]);
+
+    await clickNext(vp, 2);
+    vs = await readState(vp);
+    assertLevelShape(vs, VH_LEVEL(2));
+    assert.equal(VH_LEVEL(2).columns, 4);
+    assert.equal(VH_LEVEL(2).rows, 3);
+    assert.equal(vs.twoCols, false);
+
+    await vp.reload({ waitUntil: 'load' });
+    await vp.waitForSelector('#board .tile');
+    await vp.waitForTimeout(140);
+    vs = await readState(vp);
+    assertLevelShape(vs, VH_LEVEL(2));
+    assert.deepEqual(parseSettings(vs), { sound: true, difficulty: 'very-hard' });
+    assert.deepEqual(parseProgress(vs), { levelIndex: 4 });
+    assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 1 });
+    step('ustawienia: „Bardzo trudny” z opisem (30 poziomów, 9/12/16, >6 liter), start od poziomu 1, osobny zapis i zachowany normalny postęp');
+
+    // L2 (4×3) → L3 (4×4, 16 kafelków, hasło 16-literowe).
+    vs = await solveAndFinish(vp, VH_LEVEL(2), { veryHard: true });
+    assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 2 });
+    assert.deepEqual(parseProgress(vs), { levelIndex: 4 });
+    await clickNext(vp, 3);
+    vs = await readState(vp);
+    assertLevelShape(vs, VH_LEVEL(3));
+    assert.equal(VH_LEVEL(3).columns, 4);
+    assert.equal(VH_LEVEL(3).rows, 4);
+    assert.equal(vs.tiles.length, 16);
+    assert.ok(vs.groups.some((group) => group.length === 16), 'jest pole 16-literowego hasła');
+    const row16 = vs.rows.find((row) => row.length === 16);
+    assert.ok(row16, 'wiersz 16-literowego hasła');
+    assert.equal(row16.cells.length, 16);
+    assert.equal(row16.blanks, 16);
+    const vhLayout = await vp.evaluate(() => {
+      const app = document.getElementById('app');
+      const hint = document.getElementById('btn-hint').getBoundingClientRect();
+      const answers = document.getElementById('answers').getBoundingClientRect();
+      const board = document.getElementById('board');
+      const boardRect = board.getBoundingClientRect();
+      const tiles = [...board.querySelectorAll('.tile')].map((el) => el.getBoundingClientRect());
+      const row = document.querySelector('#answers .answer-row[data-length="16"]');
+      const rowRect = row.getBoundingClientRect();
+      const cells = [...row.querySelectorAll('.cell')].map((el) => el.getBoundingClientRect());
+      return {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        appScrollHeight: app.scrollHeight,
+        appClientHeight: app.clientHeight,
+        gridColumns: getComputedStyle(board).gridTemplateColumns.split(' ').length,
+        board: { left: boardRect.left, right: boardRect.right, top: boardRect.top, bottom: boardRect.bottom, w: boardRect.width, h: boardRect.height },
+        tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height })),
+        answers: { top: answers.top, bottom: answers.bottom },
+        row16: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
+        cells: cells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
+        hint: { top: hint.top, bottom: hint.bottom },
+      };
+    });
+    assert.equal(vhLayout.gridColumns, 4, 'plansza 4×4 ma 4 kolumny');
+    assert.equal(vhLayout.tiles.length, 16);
+    assert.ok(vhLayout.scrollWidth <= vhLayout.innerWidth, 'brak poziomego przewijania na 390×844');
+    assert.ok(vhLayout.appScrollHeight <= vhLayout.appClientHeight + 1, 'L3 4×4 mieści się na 390×844');
+    assert.ok(vhLayout.hint.bottom <= vhLayout.innerHeight);
+    assert.ok(Math.abs(vhLayout.board.w - vhLayout.board.h) < 1.5, 'plansza 4×4 jest kwadratowa');
+    for (const tile of vhLayout.tiles) {
+      assert.ok(tile.left >= 0 && tile.right <= vhLayout.innerWidth);
+      assert.ok(tile.top >= 0 && tile.bottom <= vhLayout.hint.top);
+      assert.ok(Math.abs(tile.w - tile.h) < 0.6);
+    }
+    // 4 wiersze po 4 kafelki
+    const rowTops = [...new Set(vhLayout.tiles.map((t) => Math.round(t.top)))];
+    assert.equal(rowTops.length, 4, '4 wiersze kafelków');
+    assert.ok(vhLayout.row16.left >= 0 && vhLayout.row16.right <= vhLayout.innerWidth);
+    assert.ok(vhLayout.cells.every((c) => c.left >= 0 && c.right <= vhLayout.innerWidth));
+    await vp.screenshot({ path: path.join(outDir, '19-very-hard-4x4.png') });
+
+    // Ukończenie L3: najdłuższe (16-literowe) hasło układane na końcu.
+    vs = await solveAndFinish(vp, VH_LEVEL(3), { veryHard: true });
+    assert.ok(vs.rows.some((row) => row.length === 16 && row.kind === 'solved'), '16-literowe hasło odgadnięte');
+    assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 3 });
+    assert.deepEqual(parseProgress(vs), { levelIndex: 4 });
+    await vp.screenshot({ path: path.join(outDir, '20-very-hard-level3-result.png') });
+    step('poziom 2 (4×3) i poziom 3 (4×4, 16 kafelków): 4 kolumny × 4 rzędy, 16 kratek mieści się w szerokości, hasło 16-literowe ukończone');
+  }
+
+  /* ---------------------------- 15. Wąskie ekrany (4×4, 320 px) ---------------------------- */
+  console.log('\n[15] Tryb bardzo trudny: wąskie ekrany 320×568 i 320×480 z planszą 4×4 i polem 16 liter');
+
+  for (const [vhWidth, vhHeight, shot] of [
+    [320, 568, '21-very-hard-narrow-320x568.png'],
+    [320, 480, '22-very-hard-narrow-320x480.png'],
+  ]) {
+    const narrowVH = await newGamePage({
+      width: vhWidth,
+      height: vhHeight,
+      difficulty: 'very-hard',
+      veryHardLevelIndex: 2,
+    });
+    extraContexts.push(narrowVH.context);
+    await narrowVH.page.waitForTimeout(180);
+    const ns = await readState(narrowVH.page);
+    assertLevelShape(ns, VH_LEVEL(3));
+    assert.equal(ns.tiles.length, 16);
+    const nLayout = await narrowVH.page.evaluate(() => {
+      const app = document.getElementById('app');
+      const hint = document.getElementById('btn-hint').getBoundingClientRect();
+      const board = document.getElementById('board');
+      const boardRect = board.getBoundingClientRect();
+      const tiles = [...board.querySelectorAll('.tile')].map((el) => el.getBoundingClientRect());
+      const row = document.querySelector('#answers .answer-row[data-length="16"]');
+      const rowRect = row.getBoundingClientRect();
+      const cells = [...row.querySelectorAll('.cell')].map((el) => el.getBoundingClientRect());
+      return {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        appScrollHeight: app.scrollHeight,
+        appClientHeight: app.clientHeight,
+        gridColumns: getComputedStyle(board).gridTemplateColumns.split(' ').length,
+        board: { left: boardRect.left, right: boardRect.right, top: boardRect.top, bottom: boardRect.bottom, w: boardRect.width, h: boardRect.height },
+        tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height })),
+        row16: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
+        cells: cells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
+        hint: { top: hint.top, bottom: hint.bottom },
+      };
+    });
+    assert.equal(nLayout.gridColumns, 4, `${vhWidth}×${vhHeight}: plansza 4 kolumny`);
+    assert.equal(nLayout.tiles.length, 16);
+    assert.ok(nLayout.scrollWidth <= nLayout.innerWidth, `${vhWidth}×${vhHeight}: brak poziomego przewijania`);
+    assert.ok(nLayout.appScrollHeight <= nLayout.appClientHeight + 1, `${vhWidth}×${vhHeight}: cała gra mieści się na ekranie`);
+    assert.ok(nLayout.hint.bottom <= nLayout.innerHeight, `${vhWidth}×${vhHeight}: przycisk podpowiedzi widoczny`);
+    assert.ok(Math.abs(nLayout.board.w - nLayout.board.h) < 1.5, `${vhWidth}×${vhHeight}: plansza 4×4 kwadratowa`);
+    assert.ok(nLayout.row16.left >= 0 && nLayout.row16.right <= nLayout.innerWidth, `${vhWidth}×${vhHeight}: wiersz 16 kratek mieści się w szerokości`);
+    assert.ok(nLayout.cells.every((c) => c.left >= 0 && c.right <= nLayout.innerWidth));
+    for (const tile of nLayout.tiles) {
+      assert.ok(tile.left >= 0 && tile.right <= nLayout.innerWidth);
+      assert.ok(tile.top >= 0 && tile.bottom <= nLayout.hint.top, `${vhWidth}×${vhHeight}: kafelek nad przyciskiem`);
+      assert.ok(Math.abs(tile.w - tile.h) < 0.6);
+    }
+    await narrowVH.page.screenshot({ path: path.join(outDir, shot) });
+  }
+  step('320×568 i 320×480: plansza 4×4 z 16 kafelkami i pole 16-literowego hasła mieszczą się bez poziomego przewijania i mieszczą grę na ekranie');
+
+  /* ---------------------------- 16. Tryb bardzo trudny: finał, „Zagraj od nowa”, reset, przełączanie ---------------------------- */
+  console.log('\n[16] Tryb bardzo trudny: ekran końcowy, „Zagraj od nowa”, osobny reset, przełączanie trybów');
+
+  {
+    const vhFinal = await newGamePage({
+      levelIndex: 3,
+      difficulty: 'very-hard',
+      veryHardLevelIndex: 29,
+    });
+    extraContexts.push(vhFinal.context);
+    const fp = vhFinal.page;
+    let fs = await readState(fp);
+    assertLevelShape(fs, VH_LEVEL(30));
+    fs = await solveAndFinish(fp, VH_LEVEL(30), { veryHard: true, settle: 380 });
+    assert.deepEqual(parseProgress(fs), { levelIndex: 3 }, 'normalny postęp zachowany po finale bardzo trudnego');
+    assert.deepEqual(parseVeryHardProgress(fs), { levelIndex: 29 });
+    assert.equal(await fp.locator('#result-kicker').textContent(), 'Ekran końcowy — tryb bardzo trudny');
+    assert.match(await fp.locator('#result-text').textContent(), /30 poziomów trybu bardzo trudnego/);
+    assert.deepEqual(await fp.locator('#result-stats .stat-chip').allTextContents(), [
+      '30 poziomów',
+      `${VERY_HARD_TOTAL_WORDS} hasła`,
+      'Bez podpowiedzi!',
+    ]);
+    assert.equal(await fp.locator('#btn-result-primary').textContent(), 'Zagraj od nowa');
+    await fp.screenshot({ path: path.join(outDir, '23-very-hard-final.png') });
+
+    await fp.click('#btn-result-primary');
+    await fp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 1 z 30');
+    await fp.waitForTimeout(140);
+    fs = await readState(fp);
+    assertLevelShape(fs, VH_LEVEL(1));
+    assert.deepEqual(parseProgress(fs), { levelIndex: 3 });
+    assert.equal(fs.veryHardProgress, null, '„Zagraj od nowa” czyści tylko postęp bardzo trudny');
+    assert.deepEqual(parseSettings(fs), { sound: true, difficulty: 'very-hard' });
+    step('ekran końcowy bardzo trudny: 30 poziomów i 163 hasła; „Zagraj od nowa” wraca do L1 i nie psuje postępu normalnego');
+
+    // Osobny reset w trybie bardzo trudnym.
+    const vhReset = await newGamePage({
+      levelIndex: 2,
+      difficulty: 'very-hard',
+      veryHardLevelIndex: 7,
+    });
+    extraContexts.push(vhReset.context);
+    const rp = vhReset.page;
+    let rs = await readState(rp);
+    assertLevelShape(rs, VH_LEVEL(8));
+    await rp.click('#btn-settings');
+    await rp.waitForSelector('#modal-settings:not([hidden])');
+    await rp.click('#btn-ask-reset');
+    await rp.waitForSelector('#reset-view:not([hidden])');
+    assert.match(
+      await rp.locator('#reset-text').textContent(),
+      /Wrócisz do poziomu 1 \(początek trybu bardzo trudnego\)/,
+    );
+    await rp.screenshot({ path: path.join(outDir, '24-very-hard-reset-confirm.png') });
+    await rp.click('#btn-reset-cancel');
+    await rp.waitForSelector('#settings-view:not([hidden])');
+    assert.deepEqual(parseVeryHardProgress(await readState(rp)), { levelIndex: 7 }, 'anulowanie resetu nic nie zmienia');
+    await rp.click('#btn-ask-reset');
+    await rp.waitForSelector('#reset-view:not([hidden])');
+    await rp.click('#btn-reset-confirm');
+    await rp.waitForSelector('#modal-settings', { state: 'hidden' });
+    await rp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 1 z 30');
+    await rp.waitForTimeout(140);
+    rs = await readState(rp);
+    assertLevelShape(rs, VH_LEVEL(1));
+    assert.deepEqual(parseProgress(rs), { levelIndex: 2 }, 'reset bardzo trudnego nie psuje postępu normalnego');
+    assert.equal(rs.veryHardProgress, null, 'reset bardzo trudnego usuwa tylko jego własny zapis');
+    assert.equal(rs.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (tryb bardzo trudny).');
+    assert.deepEqual(parseSettings(rs), { sound: true, difficulty: 'very-hard' });
+
+    // Powrót z bardzo trudnego do normalnego wraca na zapamiętany poziom normalny (indeks 2 → poziom 3).
+    await rp.click('#btn-settings');
+    await rp.waitForSelector('#modal-settings:not([hidden])');
+    await rp.click('#difficulty-normal');
+    await rp.waitForSelector('#modal-settings', { state: 'hidden' });
+    await rp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 3 z 30');
+    await rp.waitForTimeout(140);
+    rs = await readState(rp);
+    assertLevelShape(rs, LEVEL(3));
+    assert.deepEqual(parseSettings(rs), { sound: true, difficulty: 'normal' });
+    assert.deepEqual(parseProgress(rs), { levelIndex: 2 });
+    assert.equal(rs.toast, 'Tryb normalny: powrót do poziomu 3');
+    step('reset bardzo trudnego: anulowanie nic nie zmienia, potwierdzenie wraca do L1, usuwa tylko własny zapis; powrót do normalnego wraca na poziom 3');
+
+    // Przełączanie bardzo trudny ↔ trudny nie psuje postępów żadnego z trybów.
+    const vhHard = await newGamePage({
+      levelIndex: 19,
+      normalResumeIndex: 1,
+      difficulty: 'very-hard',
+      veryHardLevelIndex: 5,
+    });
+    extraContexts.push(vhHard.context);
+    const hp2 = vhHard.page;
+    let hs = await readState(hp2);
+    assertLevelShape(hs, VH_LEVEL(6));
+    assert.deepEqual(parseProgress(hs), { levelIndex: 19, normalResumeIndex: 1 });
+    assert.deepEqual(parseVeryHardProgress(hs), { levelIndex: 5 });
+    await hp2.click('#btn-settings');
+    await hp2.waitForSelector('#modal-settings:not([hidden])');
+    await hp2.click('#difficulty-hard');
+    await hp2.waitForSelector('#modal-settings', { state: 'hidden' });
+    await hp2.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 20 z 30');
+    await hp2.waitForTimeout(140);
+    hs = await readState(hp2);
+    assertLevelShape(hs, LEVEL(20));
+    assert.deepEqual(parseSettings(hs), { sound: true, difficulty: 'hard' });
+    assert.deepEqual(parseProgress(hs), { levelIndex: 19, normalResumeIndex: 1 }, 'postęp trudnego zachowany po powrocie z bardzo trudnego');
+    assert.deepEqual(parseVeryHardProgress(hs), { levelIndex: 5 }, 'postęp bardzo trudnego zachowany po przejściu do trudnego');
+    assert.equal(hs.toast, 'Tryb trudny: poziom 20 — same plansze 12-literowe');
+    await hp2.click('#btn-settings');
+    await hp2.waitForSelector('#modal-settings:not([hidden])');
+    await hp2.click('#difficulty-very-hard');
+    await hp2.waitForSelector('#modal-settings', { state: 'hidden' });
+    await hp2.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 6 z 30');
+    await hp2.waitForTimeout(140);
+    hs = await readState(hp2);
+    assertLevelShape(hs, VH_LEVEL(6));
+    assert.deepEqual(parseSettings(hs), { sound: true, difficulty: 'very-hard' });
+    assert.deepEqual(parseProgress(hs), { levelIndex: 19, normalResumeIndex: 1 });
+    assert.deepEqual(parseVeryHardProgress(hs), { levelIndex: 5 });
+    assert.equal(hs.toast, 'Tryb bardzo trudny: poziom 6 — plansze 9, 12 i 16 liter');
+    step('przełączanie bardzo trudny → trudny → bardzo trudny zachowuje osobne postępy obu trybów i wraca na właściwe poziomy');
   }
 
   // Brak błędów w konsoli przez cały scenariusz

@@ -7,6 +7,7 @@ import {
   displayLetter,
   displayWord,
   findWordPaths,
+  getAnswerGroups,
   getHintWordIndex,
   isAvailablePath,
   isLevelComplete,
@@ -21,6 +22,11 @@ import {
   HARD_MODE_START_LEVEL,
   LEVELS,
   RAW_LEVELS,
+  RAW_VERY_HARD_LEVELS,
+  VERY_HARD_BOARD_DIMENSIONS,
+  VERY_HARD_EXPECTED_LETTER_COUNTS,
+  VERY_HARD_EXPECTED_WORD_COUNTS,
+  VERY_HARD_LEVELS,
 } from './levels';
 import { validateRawLevel } from './validate';
 
@@ -358,6 +364,181 @@ describe('zestaw poziomów — reguły globalne', () => {
       expect(revealedLetters.join('')).toBe(level.words.map((w) => w.word).join(''));
       expect(completedWords).toEqual(level.words.map((w) => w.word));
       expect(state.tiles.every((t) => t.remaining === 0)).toBe(true);
+      expect(applyHint(state)).toMatchObject({ changed: false, done: true });
+    }
+  });
+});
+
+describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_VERY_HARD_LEVELS[index] })))(
+  'poziom bardzo trudny $level.id',
+  ({ level, index, raw }) => {
+    it('ma wymaganą liczbę liter, wymiary planszy (3×3 / 4×3 / 4×4) i co najmniej 5 haseł', () => {
+      expect(level.id).toBe(index + 1);
+      expect(level.letters).toHaveLength(VERY_HARD_EXPECTED_LETTER_COUNTS[index]);
+      const size = VERY_HARD_EXPECTED_LETTER_COUNTS[index];
+      const expectedDims =
+        size === 9 ? { columns: 3, rows: 3 } : size === 12 ? { columns: 4, rows: 3 } : { columns: 4, rows: 4 };
+      expect({ columns: level.columns, rows: level.rows }).toEqual(expectedDims);
+      expect(level.columns * level.rows).toBe(level.letters.length);
+      expect(level.words.length).toBeGreaterThanOrEqual(5);
+      expect(level.words.length).toBe(VERY_HARD_EXPECTED_WORD_COUNTS[index]);
+      expect(VERY_HARD_BOARD_DIMENSIONS).toContainEqual(expectedDims);
+    });
+
+    it('każde hasło ma >6 liter (7–tyle ile kafelków), bez duplikatów, dokładnie jedną ścieżkę ortogonalną', () => {
+      const cols = level.columns;
+      const seen = new Set<string>();
+      for (const entry of level.words) {
+        expect(isPolishWord(entry.word), `„${entry.word}”`).toBe(true);
+        expect(entry.length, `„${entry.word}”`).toBeGreaterThanOrEqual(7);
+        expect(entry.length, `„${entry.word}”`).toBeLessThanOrEqual(level.letters.length);
+        expect(seen.has(entry.word), `duplikat „${entry.word}”`).toBe(false);
+        seen.add(entry.word);
+        expect(BANNED_WORDS.has(entry.word), `zakazane słowo „${entry.word}”`).toBe(false);
+
+        const paths = findWordPaths(level.letters, entry.word);
+        expect(paths, `hasło „${entry.word}”`).toHaveLength(1);
+        expect(paths[0]).toEqual(entry.path);
+        expect(entry.path).toHaveLength(entry.word.length);
+        expect(new Set(entry.path).size).toBe(entry.path.length);
+        for (let i = 1; i < entry.path.length; i++) {
+          const a = entry.path[i - 1];
+          const b = entry.path[i];
+          expect(areAdjacent(level.columns, level.rows, a, b)).toBe(true);
+          const dr = Math.abs(Math.floor(a / cols) - Math.floor(b / cols));
+          const dc = Math.abs((a % cols) - (b % cols));
+          expect(dr + dc).toBe(1);
+        }
+        expect(entry.path.map((i) => level.letters[i]).join('')).toBe(entry.word);
+      }
+      const lengths = level.words.map((w) => w.length);
+      expect([...lengths].sort((a, b) => a - b)).toEqual(lengths);
+    });
+
+    it('każdy kafelek jest użyty co najmniej raz, a liczniki wynikają wprost ze ścieżek', () => {
+      const expected = new Array<number>(level.letters.length).fill(0);
+      for (const entry of level.words) {
+        for (const tileIndex of entry.path) expected[tileIndex] += 1;
+      }
+      expect(level.initialCounts).toEqual(expected);
+      expect(level.initialCounts.every((count) => count >= 1)).toBe(true);
+      expect(level.initialCounts.reduce((sum, count) => sum + count, 0)).toBe(
+        level.words.reduce((sum, entry) => sum + entry.length, 0),
+      );
+    });
+
+    it('walidator akceptuje poziom bardzo trudny (min. 7 liter, bez górnego limitu haseł)', () => {
+      const result = validateRawLevel(raw, {
+        expectedId: index + 1,
+        expectedLetterCount: VERY_HARD_EXPECTED_LETTER_COUNTS[index],
+        minWords: 5,
+        minWordLength: 7,
+      });
+      expect(result.errors).toEqual([]);
+      expect(result.ok).toBe(true);
+      const stats = result.stats;
+      expect(stats).not.toBeNull();
+      expect(stats?.id).toBe(index + 1);
+      expect(stats?.letterCount).toBe(level.letters.length);
+      expect(stats?.columns).toBe(level.columns);
+      expect(stats?.rows).toBe(level.rows);
+      expect(stats?.wordCount).toBe(level.words.length);
+      expect(stats?.initialCounts).toEqual(level.initialCounts);
+      expect(stats?.totalUses).toBe(stats?.totalWordLetters);
+    });
+
+    it('pola odpowiedzi i podpowiedzi obsługują hasła do 16 liter', () => {
+      let state = createGameState(level);
+      const maxLen = Math.max(...level.words.map((w) => w.length));
+      const groups = getAnswerGroups(state);
+      expect(groups.map((g) => g.length)).toEqual([...new Set(level.words.map((w) => w.length))]);
+      expect(groups[groups.length - 1].rows.length).toBeGreaterThanOrEqual(1);
+      expect(groups[groups.length - 1].rows[0].cells).toHaveLength(maxLen);
+      let guard = 0;
+      while (!isLevelComplete(state) && guard < 500) {
+        const outcome = applyHint(state);
+        expect(outcome.changed).toBe(true);
+        state = outcome.state;
+        guard += 1;
+      }
+      expect(isLevelComplete(state)).toBe(true);
+      expect(guard).toBe(level.words.reduce((sum, w) => sum + w.length, 0));
+      expect(state.tiles.every((t) => t.remaining === 0)).toBe(true);
+    });
+  },
+);
+
+describe('tryb bardzo trudny — reguły globalne', () => {
+  const expectedPattern = Array.from({ length: 10 }, () => [9, 12, 16]).flat();
+  const allWords = VERY_HARD_LEVELS.flatMap((level) => level.words.map((w) => w.word));
+
+  it('ma dokładnie 30 poziomów w cyklu 9, 12, 16 powtórzonym 10 razy', () => {
+    expect(VERY_HARD_LEVELS).toHaveLength(30);
+    expect(RAW_VERY_HARD_LEVELS).toHaveLength(30);
+    expect(VERY_HARD_EXPECTED_LETTER_COUNTS).toEqual(expectedPattern);
+    expect(VERY_HARD_LEVELS.map((l) => l.letters.length)).toEqual(expectedPattern);
+    const counts = { 9: 0, 12: 0, 16: 0 };
+    for (const level of VERY_HARD_LEVELS) counts[level.letters.length as 9 | 12 | 16] += 1;
+    expect(counts).toEqual({ 9: 10, 12: 10, 16: 10 });
+
+    const dimsBySize: Record<number, { columns: number; rows: number }> = {
+      9: { columns: 3, rows: 3 },
+      12: { columns: 4, rows: 3 },
+      16: { columns: 4, rows: 4 },
+    };
+    for (const level of VERY_HARD_LEVELS) {
+      const dims = dimsBySize[level.letters.length];
+      expect({ columns: level.columns, rows: level.rows }).toEqual(dims);
+      expect(level.words.length).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('wszystkie hasła mają >6 liter; są wśród nich hasła 12- i 16-literowe', () => {
+    expect(allWords.length).toBe(163);
+    expect(allWords.every((word) => word.length >= 7 && word.length <= 16)).toBe(true);
+    expect(allWords.some((word) => word.length === 16)).toBe(true);
+    expect(allWords.some((word) => word.length === 12)).toBe(true);
+    const lengths = new Set(allWords.map((w) => w.length));
+    expect(lengths.has(7)).toBe(true);
+    expect(Math.max(...allWords.map((w) => w.length))).toBe(16);
+    // duplikaty między poziomami są dozwolone (nie wymagamy globalnej unikalności)
+    expect(new Set(allWords).size).toBe(124);
+  });
+
+  it('każda kolejność rozwiązywania haseł jest bezpieczna na każdym poziomie', () => {
+    const rng = mulberry32(20261220);
+    for (const level of VERY_HARD_LEVELS) {
+      const naturalOrder = level.words.map((_, i) => i);
+      const orders: number[][] = [naturalOrder, [...naturalOrder].reverse()];
+      for (let k = 0; k < 12; k++) orders.push(shuffled(naturalOrder, rng));
+      for (const order of orders) {
+        let state = createGameState(level);
+        for (const wordIndex of order) {
+          const word = level.words[wordIndex];
+          expect(isAvailablePath(state, word.path), `L${level.id} „${word.word}”`).toBe(true);
+          const outcome = submitSwipe(state, word.path);
+          expect(outcome.result).toEqual({ status: 'valid', wordIndex, word: word.word });
+          state = outcome.state;
+          expect(state.tiles.every((t) => t.remaining >= 0)).toBe(true);
+        }
+        expect(isLevelComplete(state)).toBe(true);
+        expect(state.tiles.every((t) => t.remaining === 0)).toBe(true);
+      }
+    }
+  });
+
+  it('same podpowiedzi wystarczą do ukończenia każdego poziomu bardzo trudnego', () => {
+    for (const level of VERY_HARD_LEVELS) {
+      let state = createGameState(level);
+      let guard = 0;
+      while (!isLevelComplete(state) && guard < 500) {
+        const outcome = applyHint(state);
+        expect(outcome.changed).toBe(true);
+        state = outcome.state;
+        guard += 1;
+      }
+      expect(isLevelComplete(state)).toBe(true);
+      expect(guard).toBe(level.words.reduce((sum, w) => sum + w.length, 0));
       expect(applyHint(state)).toMatchObject({ changed: false, done: true });
     }
   });

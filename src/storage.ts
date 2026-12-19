@@ -4,12 +4,17 @@ export interface KeyValueStorage {
   removeItem(key: string): void;
 }
 
-export type Difficulty = 'normal' | 'hard';
+export type Difficulty = 'normal' | 'hard' | 'very-hard';
 
 export interface Progress {
   levelIndex: number;
   /** Poziom trybu normalnego zapamiętany w chwili przejścia do trybu trudnego. */
   normalResumeIndex?: number;
+}
+
+/** Postęp trybu „Bardzo trudny” — niezależny od postępu trybów Normalny i Trudny. */
+export interface VeryHardProgress {
+  levelIndex: number;
 }
 
 export interface Settings {
@@ -20,6 +25,7 @@ export interface Settings {
 export const STORAGE_KEYS = {
   progress: 'gra-w-slowa:progress:v1',
   settings: 'gra-w-slowa:settings:v1',
+  veryHardProgress: 'gra-w-slowa:progress-very-hard:v1',
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = { sound: true, difficulty: 'normal' };
@@ -100,13 +106,45 @@ export function resetProgress(storage?: KeyValueStorage | null): boolean {
   }
 }
 
+export function loadVeryHardProgress(
+  levelCount: number,
+  storage?: KeyValueStorage | null,
+): VeryHardProgress {
+  const pin = resolveStorage(storage);
+  const parsed = readJson<Partial<VeryHardProgress>>(pin, STORAGE_KEYS.veryHardProgress);
+  return { levelIndex: clampLevelIndex(parsed?.levelIndex, levelCount) };
+}
+
+export function saveVeryHardProgress(
+  progress: VeryHardProgress,
+  storage?: KeyValueStorage | null,
+): boolean {
+  const pin = resolveStorage(storage);
+  return writeJson(pin, STORAGE_KEYS.veryHardProgress, {
+    levelIndex: Math.max(0, Math.trunc(progress.levelIndex)),
+  } satisfies VeryHardProgress);
+}
+
+export function resetVeryHardProgress(storage?: KeyValueStorage | null): boolean {
+  const pin = resolveStorage(storage);
+  if (!pin) return false;
+  try {
+    pin.removeItem(STORAGE_KEYS.veryHardProgress);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadSettings(storage?: KeyValueStorage | null): Settings {
   const pin = resolveStorage(storage);
   const parsed = readJson<Partial<Settings>>(pin, STORAGE_KEYS.settings);
   return {
     sound: typeof parsed?.sound === 'boolean' ? parsed.sound : DEFAULT_SETTINGS.sound,
     difficulty:
-      parsed?.difficulty === 'hard' || parsed?.difficulty === 'normal'
+      parsed?.difficulty === 'hard' ||
+      parsed?.difficulty === 'normal' ||
+      parsed?.difficulty === 'very-hard'
         ? parsed.difficulty
         : DEFAULT_SETTINGS.difficulty,
   };

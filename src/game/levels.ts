@@ -218,3 +218,201 @@ export const HARD_MODE_START_LEVEL = 20;
 
 /** Indeks (0-based) poziomu startowego trybu trudnego. */
 export const HARD_MODE_START_INDEX = HARD_MODE_START_LEVEL - 1;
+
+export const RAW_VERY_HARD_LEVELS: RawLevel[] = [
+  {
+    id: 1,
+    // 3×3: d r z / o t e / p a ć
+    letters: letters('drzotepać'),
+    words: ['dotrzeć', 'patrzeć', 'podrzeć', 'potrzeć', 'dopatrzeć'],
+  },
+  {
+    id: 2,
+    // 4×3: e b ś r / z p o e / o i n d
+    letters: letters('ebśrzpoeoind'),
+    words: ['średnio', 'pośredni', 'pośrednio', 'bezpośredni', 'bezpośrednio'],
+  },
+  {
+    id: 3,
+    // 4×4: o p o d / d n i w / o b e a / y n p r
+    letters: letters('opoddniwobeaynpr'),
+    words: ['podobny', 'podobnie', 'prawdopodobny', 'prawdopodobnie', 'nieprawdopodobny'],
+  },
+  {
+    id: 4,
+    // 3×3: y w a / r k ć / d o p
+    letters: letters('ywarkćdop'),
+    words: ['odrywać', 'okrywać', 'pokrywa', 'podrywać', 'pokrywać'],
+  },
+  {
+    id: 5,
+    // 4×3: w o d ć / i p o e / e d z i
+    letters: letters('wodćipoeedzi'),
+    words: ['wiedzieć', 'dowiedzieć', 'powiedzieć', 'opowiedzieć', 'dopowiedzieć'],
+  },
+  {
+    id: 6,
+    // 4×4: p ą d k / o z w o / d r y w / p o ć a
+    letters: letters('pądkozwodrywpoća'),
+    words: ['odrywać', 'porywać', 'podrywać', 'porządkować', 'podporządkować', 'podporządkowywać'],
+  },
+  {
+    id: 7,
+    // 3×3: ć s k / a t a / w o s
+    letters: letters('ćskatawos'),
+    words: ['kasować', 'katować', 'tasować', 'skasować', 'skatować'],
+  },
+  {
+    id: 8,
+    // 4×3: t r o ć / n o l a / s k o w
+    letters: letters('troćnolaskow'),
+    words: ['lokować', 'rokować', 'kontrola', 'kontrolować', 'skontrolować'],
+  },
+  {
+    id: 9,
+    // 4×4: ś ć a w / o k r o / d z a d / u l b u
+    letters: letters('śćawokrodzadulbu'),
+    words: ['budować', 'darować', 'radować', 'ludzkość', 'zabudowa', 'zabudować'],
+  },
+  {
+    id: 10,
+    // 3×3: t o t / a p r / ć e z
+    letters: letters('totaprćez'),
+    words: ['potrzeć', 'trzepać', 'trzepot', 'otrzepać', 'trzepotać'],
+  },
+  {
+    id: 11,
+    // 4×3: s o g ć / p a r a / o d o w
+    letters: letters('sogćparaodow'),
+    words: ['darować', 'gospoda', 'radować', 'podarować', 'gospodarować'],
+  },
+  {
+    id: 12,
+    // 4×4: r k a t / a t a n / ć o k o / a w y r
+    letters: letters('rkatatanćokoawyr'),
+    words: ['katować', 'kontakt', 'ratować', 'rokować', 'atakować', 'kontaktowy', 'kontaktować'],
+  },
+  {
+    id: 13,
+    // 3×3: r u ć / a d a / t o w
+    letters: letters('rućadatow'),
+    words: ['datować', 'radować', 'ratować', 'uradować', 'uratować'],
+  },
+  {
+    id: 14,
+    // 4×3: o w y w / t s m a / r z y ć
+    letters: letters('owywtsmarzyć'),
+    words: ['trzymać', 'otrzymać', 'wstrzymać', 'otrzymywać', 'wstrzymywać'],
+  },
+  {
+    id: 15,
+    // 4×4: t y z r / o m e p / y n z e / n a n i
+    letters: letters('tyzromepynzenani'),
+    words: ['przemyt', 'nieznany', 'zeznanie', 'przytomny', 'nieprzytomny'],
+  },
+  {
+    id: 16,
+    // 3×3: p s ć / a k a / s o w
+    letters: letters('psćakasow'),
+    words: ['kasować', 'pakować', 'pasować', 'skasować', 'spakować'],
+  },
+  {
+    id: 17,
+    // 4×3: w y p r / a s y z / ć i p e
+    letters: letters('wyprasyzćipe'),
+    words: ['pisywać', 'przepis', 'przypis', 'przepisać', 'przypisać', 'przepisywać', 'przypisywać'],
+  },
+  {
+    id: 18,
+    // 4×4: y z r p / ć e t a / a p d z / s i o p
+    letters: letters('yzrpćetaapdzsiop'),
+    words: ['odpisać', 'patrzeć', 'patrzyć', 'przepis', 'trzepać', 'zaprzeć', 'zatrzeć', 'podpisać', 'przepisać'],
+  },
+  {
+    id: 19,
+    // 3×3: d o p / r t a / z e ć
+    letters: letters('doprtazeć'),
+    words: ['dotrzeć', 'patrzeć', 'podrzeć', 'potrzeć', 'dopatrzeć'],
+  },
+  {
+    id: 20,
+    // 4×3: i ć o p / z a t w / d r e i
+    letters: letters('ićopzatwdrei'),
+    words: ['otwierać', 'twierdza', 'twierdzić', 'potwierdzać', 'potwierdzić'],
+  },
+  {
+    id: 21,
+    // 4×4: z y m a / r t u ć / z o r a / k ł a d
+    letters: letters('zymartućzorakład'),
+    words: ['rozkład', 'trzymać', 'otrzymać', 'utrzymać', 'rozkładać'],
+  },
+  {
+    id: 22,
+    // 3×3: p ć a / o d w / k r y
+    letters: letters('pćaodwkry'),
+    words: ['odrywać', 'okrywać', 'pokrywa', 'podrywać', 'pokrywać'],
+  },
+  {
+    id: 23,
+    // 4×3: w o d o / a b u p / ć e z r
+    letters: letters('wodoabupćezr'),
+    words: ['budować', 'podobać', 'upodobać', 'przebudowa', 'przebudować'],
+  },
+  {
+    id: 24,
+    // 4×4: p o z a / a n a s / ć o d z / a w a k
+    letters: letters('pozaanasćodzawak'),
+    words: ['nadawać', 'panować', 'zadawać', 'opanować', 'zasadzka'],
+  },
+  {
+    id: 25,
+    // 3×3: p a s / s k o / ć a w
+    letters: letters('passkoćaw'),
+    words: ['kasować', 'pakować', 'pasować', 'skasować', 'spakować'],
+  },
+  {
+    id: 26,
+    // 4×3: ć a r e / p o b i / r z y w
+    letters: letters('ćarepobirzyw'),
+    words: ['obierać', 'pobierać', 'przybrać', 'wybierać', 'przybierać'],
+  },
+  {
+    id: 27,
+    // 4×4: i e r a / b z e ć / u o r ć / d o w a
+    letters: letters('ierabzećuorćdowa'),
+    words: ['budować', 'rezerwa', 'ubierać', 'zbierać', 'zbudować', 'rozbierać', 'rozbudowa', 'rozbudować'],
+  },
+  {
+    id: 28,
+    // 3×3: t a ć / o p e / t r z
+    letters: letters('taćopetrz'),
+    words: ['potrzeć', 'trzepać', 'trzepot', 'otrzepać', 'trzepotać'],
+  },
+  {
+    id: 29,
+    // 4×3: w y s d / a w u o / ć o m p
+    letters: letters('wysdawuoćomp'),
+    words: ['odsuwać', 'wysuwać', 'podsuwać', 'podsumować', 'podsumowywać'],
+  },
+  {
+    id: 30,
+    // 4×4: a k ł g / ć s a o / i z d p / e c k o
+    letters: letters('akłgćsaoizdpecko'),
+    words: ['dziecko', 'gładzić', 'głaskać', 'pogładzić', 'pogłaskać'],
+  },
+];
+
+/** Liczba liter (kafelków) na kolejnych poziomach trybu bardzo trudnego: (9, 12, 16) × 10. */
+export const VERY_HARD_EXPECTED_LETTER_COUNTS: readonly number[] = [9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16];
+
+/** Liczba haseł na kolejnych poziomach trybu bardzo trudnego. */
+export const VERY_HARD_EXPECTED_WORD_COUNTS: readonly number[] = [5, 5, 5, 5, 5, 6, 5, 5, 6, 5, 5, 7, 5, 5, 5, 5, 7, 9, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5];
+
+/** Wymiary plansz trybu bardzo trudnego: 3×3 (9), 4×3 (12), 4×4 (16). */
+export const VERY_HARD_BOARD_DIMENSIONS: readonly { columns: number; rows: number }[] = [
+  { columns: 3, rows: 3 },
+  { columns: 4, rows: 3 },
+  { columns: 4, rows: 4 },
+];
+
+export const VERY_HARD_LEVELS: LevelDefinition[] = RAW_VERY_HARD_LEVELS.map((raw) => buildLevel(raw));

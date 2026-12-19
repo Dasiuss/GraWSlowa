@@ -58,7 +58,7 @@ describe('sąsiedztwo kafelków (tylko 4 kierunki, bez przekątnych)', () => {
     expect(areAdjacent(3, 2, 1, 2)).toBe(true);
   });
 
-  it('sąsiedztwo działa dla plansz 3×3 i 4×3 (bez zawijania wierszy)', () => {
+  it('sąsiedztwo działa dla plansz 3×3, 4×3 i 4×4 (bez zawijania wierszy)', () => {
     // 3×3: 0 1 2 / 3 4 5 / 6 7 8
     expect(getNeighbors(3, 3, 0).sort((a, b) => a - b)).toEqual([1, 3]);
     expect(getNeighbors(3, 3, 4).sort((a, b) => a - b)).toEqual([1, 3, 5, 7]);
@@ -71,6 +71,15 @@ describe('sąsiedztwo kafelków (tylko 4 kierunki, bez przekątnych)', () => {
     expect(areAdjacent(4, 3, 3, 7)).toBe(true); // pion
     expect(areAdjacent(4, 3, 2, 6)).toBe(true); // pion
     expect(areAdjacent(4, 3, 2, 5)).toBe(false); // przekątna
+
+    // 4×4: 0 1 2 3 / 4 5 6 7 / 8 9 10 11 / 12 13 14 15
+    expect(getNeighbors(4, 4, 0).sort((a, b) => a - b)).toEqual([1, 4]);
+    expect(getNeighbors(4, 4, 5).sort((a, b) => a - b)).toEqual([1, 4, 6, 9]);
+    expect(getNeighbors(4, 4, 15).sort((a, b) => a - b)).toEqual([11, 14]);
+    expect(areAdjacent(4, 4, 3, 4)).toBe(false); // koniec wiersza
+    expect(areAdjacent(4, 4, 11, 12)).toBe(false); // granica wierszy 3 i 4
+    expect(areAdjacent(4, 4, 7, 11)).toBe(true); // pion
+    expect(areAdjacent(4, 4, 6, 9)).toBe(false); // przekątna
   });
 });
 
@@ -134,6 +143,7 @@ describe('buildLevel — walidacja danych poziomu', () => {
     expect(getBoardDimensions(6)).toEqual({ columns: 3, rows: 2 });
     expect(getBoardDimensions(9)).toEqual({ columns: 3, rows: 3 });
     expect(getBoardDimensions(12)).toEqual({ columns: 4, rows: 3 });
+    expect(getBoardDimensions(16)).toEqual({ columns: 4, rows: 4 });
 
     const letters = [...'abcdefghijkl'];
     // 4 kolumny: 0 1 2 3 / 4 5 6 7 / 8 9 10 11
@@ -153,6 +163,33 @@ describe('buildLevel — walidacja danych poziomu', () => {
     expect(level.words.find((w) => w.word === 'efgh')?.path).toEqual([4, 5, 6, 7]);
     expect(level.words.find((w) => w.word === 'ijkl')?.path).toEqual([8, 9, 10, 11]);
     expect(level.initialCounts.every((count) => count >= 1)).toBe(true);
+  });
+
+  it('obsługuje planszę 4×4 (16 kafelków) i hasła do 16 liter', () => {
+    const letters = [...'opoddniwobeaynpr'];
+    expect(letters).toHaveLength(16);
+    const raw: RawLevel = {
+      id: 1,
+      letters,
+      words: [
+        'podobny',
+        'podobnie',
+        'prawdopodobny',
+        'prawdopodobnie',
+        'nieprawdopodobny',
+      ],
+    };
+    const level = buildLevel(raw);
+    expect(level.columns).toBe(4);
+    expect(level.rows).toBe(4);
+    expect(level.words.map((w) => w.length)).toEqual([7, 8, 13, 14, 16]);
+    expect(level.words.find((w) => w.word === 'nieprawdopodobny')?.path).toHaveLength(16);
+    expect(findWordPaths(letters, 'nieprawdopodobny')).toHaveLength(1);
+    expect(level.initialCounts).toHaveLength(16);
+    expect(level.initialCounts.every((count) => count >= 1)).toBe(true);
+    expect(level.initialCounts.reduce((sum, count) => sum + count, 0)).toBe(
+      level.words.reduce((sum, w) => sum + w.length, 0),
+    );
   });
 
   it('sortuje hasła rosnąco po długości, stabilnie w obrębie długości', () => {

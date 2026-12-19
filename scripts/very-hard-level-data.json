@@ -1,0 +1,835 @@
+[
+ {
+  "id": 1,
+  "columns": 3,
+  "rows": 3,
+  "letters": "drzotepać",
+  "words": [
+   "dotrzeć",
+   "patrzeć",
+   "podrzeć",
+   "potrzeć",
+   "dopatrzeć"
+  ],
+  "initialCounts": [
+   3,
+   5,
+   5,
+   4,
+   4,
+   5,
+   4,
+   2,
+   5
+  ]
+ },
+ {
+  "id": 2,
+  "columns": 4,
+  "rows": 3,
+  "letters": "ebśrzpoeoind",
+  "words": [
+   "średnio",
+   "pośredni",
+   "pośrednio",
+   "bezpośredni",
+   "bezpośrednio"
+  ],
+  "initialCounts": [
+   2,
+   2,
+   5,
+   5,
+   2,
+   4,
+   4,
+   5,
+   3,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 3,
+  "columns": 4,
+  "rows": 4,
+  "letters": "opoddniwobeaynpr",
+  "words": [
+   "podobny",
+   "podobnie",
+   "prawdopodobny",
+   "prawdopodobnie",
+   "nieprawdopodobny"
+  ],
+  "initialCounts": [
+   5,
+   5,
+   3,
+   3,
+   5,
+   3,
+   3,
+   3,
+   5,
+   5,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ {
+  "id": 4,
+  "columns": 3,
+  "rows": 3,
+  "letters": "ywarkćdop",
+  "words": [
+   "odrywać",
+   "okrywać",
+   "pokrywa",
+   "podrywać",
+   "pokrywać"
+  ],
+  "initialCounts": [
+   5,
+   5,
+   5,
+   5,
+   3,
+   4,
+   2,
+   5,
+   3
+  ]
+ },
+ {
+  "id": 5,
+  "columns": 4,
+  "rows": 3,
+  "letters": "wodćipoeedzi",
+  "words": [
+   "wiedzieć",
+   "dowiedzieć",
+   "powiedzieć",
+   "opowiedzieć",
+   "dopowiedzieć"
+  ],
+  "initialCounts": [
+   5,
+   4,
+   2,
+   5,
+   5,
+   3,
+   2,
+   5,
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 6,
+  "columns": 4,
+  "rows": 4,
+  "letters": "pądkozwodrywpoća",
+  "words": [
+   "odrywać",
+   "porywać",
+   "podrywać",
+   "porządkować",
+   "podporządkować",
+   "podporządkowywać"
+  ],
+  "initialCounts": [
+   3,
+   3,
+   3,
+   3,
+   4,
+   3,
+   1,
+   3,
+   4,
+   6,
+   4,
+   6,
+   4,
+   4,
+   6,
+   6
+  ]
+ },
+ {
+  "id": 7,
+  "columns": 3,
+  "rows": 3,
+  "letters": "ćskatawos",
+  "words": [
+   "kasować",
+   "katować",
+   "tasować",
+   "skasować",
+   "skatować"
+  ],
+  "initialCounts": [
+   5,
+   2,
+   4,
+   5,
+   3,
+   5,
+   5,
+   5,
+   3
+  ]
+ },
+ {
+  "id": 8,
+  "columns": 4,
+  "rows": 3,
+  "letters": "troćnolaskow",
+  "words": [
+   "lokować",
+   "rokować",
+   "kontrola",
+   "kontrolować",
+   "skontrolować"
+  ],
+  "initialCounts": [
+   3,
+   4,
+   3,
+   4,
+   3,
+   5,
+   4,
+   5,
+   1,
+   5,
+   4,
+   4
+  ]
+ },
+ {
+  "id": 9,
+  "columns": 4,
+  "rows": 4,
+  "letters": "śćawokrodzadulbu",
+  "words": [
+   "budować",
+   "darować",
+   "radować",
+   "ludzkość",
+   "zabudowa",
+   "zabudować"
+  ],
+  "initialCounts": [
+   1,
+   5,
+   5,
+   5,
+   1,
+   1,
+   2,
+   5,
+   1,
+   3,
+   4,
+   5,
+   1,
+   1,
+   3,
+   3
+  ]
+ },
+ {
+  "id": 10,
+  "columns": 3,
+  "rows": 3,
+  "letters": "totaprćez",
+  "words": [
+   "potrzeć",
+   "trzepać",
+   "trzepot",
+   "otrzepać",
+   "trzepotać"
+  ],
+  "initialCounts": [
+   2,
+   4,
+   5,
+   3,
+   5,
+   5,
+   4,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 11,
+  "columns": 4,
+  "rows": 3,
+  "letters": "sogćparaodow",
+  "words": [
+   "darować",
+   "gospoda",
+   "radować",
+   "podarować",
+   "gospodarować"
+  ],
+  "initialCounts": [
+   2,
+   2,
+   2,
+   4,
+   3,
+   5,
+   4,
+   4,
+   3,
+   5,
+   4,
+   4
+  ]
+ },
+ {
+  "id": 12,
+  "columns": 4,
+  "rows": 4,
+  "letters": "rkatatanćokoawyr",
+  "words": [
+   "katować",
+   "kontakt",
+   "ratować",
+   "rokować",
+   "atakować",
+   "kontaktowy",
+   "kontaktować"
+  ],
+  "initialCounts": [
+   1,
+   3,
+   3,
+   3,
+   2,
+   6,
+   2,
+   3,
+   5,
+   6,
+   6,
+   4,
+   5,
+   6,
+   1,
+   1
+  ]
+ },
+ {
+  "id": 13,
+  "columns": 3,
+  "rows": 3,
+  "letters": "rućadatow",
+  "words": [
+   "datować",
+   "radować",
+   "ratować",
+   "uradować",
+   "uratować"
+  ],
+  "initialCounts": [
+   4,
+   2,
+   5,
+   5,
+   3,
+   5,
+   3,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 14,
+  "columns": 4,
+  "rows": 3,
+  "letters": "owywtsmarzyć",
+  "words": [
+   "trzymać",
+   "otrzymać",
+   "wstrzymać",
+   "otrzymywać",
+   "wstrzymywać"
+  ],
+  "initialCounts": [
+   2,
+   2,
+   2,
+   2,
+   5,
+   2,
+   5,
+   5,
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 15,
+  "columns": 4,
+  "rows": 4,
+  "letters": "tyzromepynzenani",
+  "words": [
+   "przemyt",
+   "nieznany",
+   "zeznanie",
+   "przytomny",
+   "nieprzytomny"
+  ],
+  "initialCounts": [
+   3,
+   3,
+   4,
+   3,
+   2,
+   3,
+   2,
+   3,
+   3,
+   4,
+   2,
+   3,
+   1,
+   2,
+   3,
+   3
+  ]
+ },
+ {
+  "id": 16,
+  "columns": 3,
+  "rows": 3,
+  "letters": "psćakasow",
+  "words": [
+   "kasować",
+   "pakować",
+   "pasować",
+   "skasować",
+   "spakować"
+  ],
+  "initialCounts": [
+   3,
+   2,
+   5,
+   5,
+   4,
+   5,
+   3,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 17,
+  "columns": 4,
+  "rows": 3,
+  "letters": "wyprasyzćipe",
+  "words": [
+   "pisywać",
+   "przepis",
+   "przypis",
+   "przepisać",
+   "przypisać",
+   "przepisywać",
+   "przypisywać"
+  ],
+  "initialCounts": [
+   3,
+   3,
+   6,
+   6,
+   5,
+   7,
+   3,
+   6,
+   5,
+   7,
+   7,
+   3
+  ]
+ },
+ {
+  "id": 18,
+  "columns": 4,
+  "rows": 4,
+  "letters": "yzrpćetaapdzsiop",
+  "words": [
+   "odpisać",
+   "patrzeć",
+   "patrzyć",
+   "przepis",
+   "trzepać",
+   "zaprzeć",
+   "zatrzeć",
+   "podpisać",
+   "przepisać"
+  ],
+  "initialCounts": [
+   1,
+   7,
+   7,
+   5,
+   8,
+   6,
+   4,
+   4,
+   4,
+   5,
+   2,
+   2,
+   4,
+   4,
+   2,
+   1
+  ]
+ },
+ {
+  "id": 19,
+  "columns": 3,
+  "rows": 3,
+  "letters": "doprtazeć",
+  "words": [
+   "dotrzeć",
+   "patrzeć",
+   "podrzeć",
+   "potrzeć",
+   "dopatrzeć"
+  ],
+  "initialCounts": [
+   3,
+   4,
+   4,
+   5,
+   4,
+   2,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 20,
+  "columns": 4,
+  "rows": 3,
+  "letters": "ićopzatwdrei",
+  "words": [
+   "otwierać",
+   "twierdza",
+   "twierdzić",
+   "potwierdzać",
+   "potwierdzić"
+  ],
+  "initialCounts": [
+   2,
+   4,
+   3,
+   2,
+   4,
+   3,
+   5,
+   5,
+   4,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 21,
+  "columns": 4,
+  "rows": 4,
+  "letters": "zymartućzorakład",
+  "words": [
+   "rozkład",
+   "trzymać",
+   "otrzymać",
+   "utrzymać",
+   "rozkładać"
+  ],
+  "initialCounts": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   1,
+   4,
+   2,
+   3,
+   2,
+   1,
+   2,
+   2,
+   2,
+   2
+  ]
+ },
+ {
+  "id": 22,
+  "columns": 3,
+  "rows": 3,
+  "letters": "pćaodwkry",
+  "words": [
+   "odrywać",
+   "okrywać",
+   "pokrywa",
+   "podrywać",
+   "pokrywać"
+  ],
+  "initialCounts": [
+   3,
+   4,
+   5,
+   5,
+   2,
+   5,
+   3,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 23,
+  "columns": 4,
+  "rows": 3,
+  "letters": "wodoabupćezr",
+  "words": [
+   "budować",
+   "podobać",
+   "upodobać",
+   "przebudowa",
+   "przebudować"
+  ],
+  "initialCounts": [
+   3,
+   5,
+   5,
+   2,
+   5,
+   5,
+   4,
+   4,
+   4,
+   2,
+   2,
+   2
+  ]
+ },
+ {
+  "id": 24,
+  "columns": 4,
+  "rows": 4,
+  "letters": "pozaanasćodzawak",
+  "words": [
+   "nadawać",
+   "panować",
+   "zadawać",
+   "opanować",
+   "zasadzka"
+  ],
+  "initialCounts": [
+   2,
+   1,
+   2,
+   1,
+   2,
+   3,
+   3,
+   1,
+   4,
+   2,
+   3,
+   1,
+   4,
+   4,
+   3,
+   1
+  ]
+ },
+ {
+  "id": 25,
+  "columns": 3,
+  "rows": 3,
+  "letters": "passkoćaw",
+  "words": [
+   "kasować",
+   "pakować",
+   "pasować",
+   "skasować",
+   "spakować"
+  ],
+  "initialCounts": [
+   3,
+   5,
+   3,
+   2,
+   4,
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 26,
+  "columns": 4,
+  "rows": 3,
+  "letters": "ćarepobirzyw",
+  "words": [
+   "obierać",
+   "pobierać",
+   "przybrać",
+   "wybierać",
+   "przybierać"
+  ],
+  "initialCounts": [
+   5,
+   5,
+   5,
+   4,
+   3,
+   2,
+   5,
+   4,
+   2,
+   2,
+   3,
+   1
+  ]
+ },
+ {
+  "id": 27,
+  "columns": 4,
+  "rows": 4,
+  "letters": "ierabzećuorćdowa",
+  "words": [
+   "budować",
+   "rezerwa",
+   "ubierać",
+   "zbierać",
+   "zbudować",
+   "rozbierać",
+   "rozbudowa",
+   "rozbudować"
+  ],
+  "initialCounts": [
+   3,
+   4,
+   4,
+   3,
+   7,
+   6,
+   1,
+   3,
+   5,
+   3,
+   4,
+   3,
+   4,
+   4,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 28,
+  "columns": 3,
+  "rows": 3,
+  "letters": "taćopetrz",
+  "words": [
+   "potrzeć",
+   "trzepać",
+   "trzepot",
+   "otrzepać",
+   "trzepotać"
+  ],
+  "initialCounts": [
+   2,
+   3,
+   4,
+   4,
+   5,
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ {
+  "id": 29,
+  "columns": 4,
+  "rows": 3,
+  "letters": "wysdawuoćomp",
+  "words": [
+   "odsuwać",
+   "wysuwać",
+   "podsuwać",
+   "podsumować",
+   "podsumowywać"
+  ],
+  "initialCounts": [
+   2,
+   2,
+   5,
+   4,
+   5,
+   5,
+   5,
+   4,
+   5,
+   2,
+   2,
+   3
+  ]
+ },
+ {
+  "id": 30,
+  "columns": 4,
+  "rows": 4,
+  "letters": "akłgćsaoizdpecko",
+  "words": [
+   "dziecko",
+   "gładzić",
+   "głaskać",
+   "pogładzić",
+   "pogłaskać"
+  ],
+  "initialCounts": [
+   2,
+   2,
+   4,
+   4,
+   4,
+   2,
+   4,
+   2,
+   3,
+   3,
+   3,
+   2,
+   1,
+   1,
+   1,
+   1
+  ]
+ }
+]
