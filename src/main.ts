@@ -699,7 +699,7 @@ function showResult(): void {
         : 'Ekran końcowy';
     resultTitle.textContent = 'Mistrz słowa!';
     resultText.textContent = veryHard
-      ? `Ukończyłeś wszystkie ${VERY_HARD_LEVELS.length} poziomów trybu bardzo trudnego — plansze 9, 12 i 16 liter i wszystkie hasła dłuższe niż 6 liter. Świetna robota!`
+      ? `Ukończyłeś wszystkie ${VERY_HARD_LEVELS.length} poziomów trybu bardzo trudnego — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
       : hard
         ? `Ukończyłeś wszystkie poziomy trybu trudnego (${HARD_MODE_START_LEVEL}–${LEVELS.length}) — same plansze 12-literowe. Świetna robota!`
         : `Ukończyłeś wszystkie ${LEVELS.length} poziomów „Gry w Słowa”. Świetna robota!`;
@@ -794,7 +794,7 @@ function syncDifficultyControl(): void {
   difficultyVeryHardBtn.setAttribute('aria-checked', String(mode === 'very-hard'));
   difficultyHintEl.textContent =
     mode === 'very-hard'
-      ? 'Tryb bardzo trudny: 30 poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa >6 liter (7–16).'
+      ? 'Tryb bardzo trudny: 30 poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.'
       : mode === 'hard'
         ? `Od razu poziom ${HARD_MODE_START_LEVEL} — same plansze 12-literowe (poziomy ${HARD_MODE_START_LEVEL}–${LEVELS.length}).`
         : `Cała gra od poziomu 1 — wszystkie ${LEVELS.length} poziomów.`;

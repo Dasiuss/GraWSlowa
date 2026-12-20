@@ -22,7 +22,19 @@ const TOTAL_LEVELS = 30;
 const HARD_START_LEVEL = 20;
 const NORMAL_TOTAL_WORDS = 202;
 const HARD_TOTAL_WORDS = 76;
-const VERY_HARD_TOTAL_WORDS = 163;
+const VERY_HARD_TOTAL_WORDS = 151;
+
+function wordCountLabel(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const noun =
+    count === 1
+      ? 'hasło'
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? 'hasła'
+        : 'haseł';
+  return `${count} ${noun}`;
+}
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -126,7 +138,7 @@ function buildVeryHardLevels() {
     assert.equal(new Set(def.words).size, def.words.length, `VH L${def.id}: brak duplikatów`);
     const chars = [...def.letters];
     const solverWords = def.words.map((word) => {
-      assert.ok(word.length >= 7, `VH L${def.id}: „${word}” ma >6 liter`);
+      assert.ok(word.length >= 5, `VH L${def.id}: „${word}” ma co najmniej 5 liter`);
       assert.ok(word.length <= chars.length, `VH L${def.id}: „${word}” nie dłuższe niż plansza`);
       const paths = findAllPaths(chars, def.columns, def.rows, word);
       assert.equal(
@@ -1405,7 +1417,7 @@ try {
     const vhHint = await vp.locator('#difficulty-hint').textContent();
     assert.match(vhHint, /30 poziomów/);
     assert.match(vhHint, /9\/12\/16/);
-    assert.match(vhHint, /słowa >6 liter/);
+    assert.match(vhHint, /słowa 5–16 liter/);
     await vp.screenshot({ path: path.join(outDir, '18-very-hard-settings.png') });
     await vp.click('#btn-settings-close');
     await vp.waitForSelector('#modal-settings', { state: 'hidden' });
@@ -1434,9 +1446,9 @@ try {
     assert.deepEqual(parseSettings(vs), { sound: true, difficulty: 'very-hard' });
     assert.deepEqual(parseProgress(vs), { levelIndex: 4 });
     assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 1 });
-    step('ustawienia: „Bardzo trudny” z opisem (30 poziomów, 9/12/16, >6 liter), start od poziomu 1, osobny zapis i zachowany normalny postęp');
+    step('ustawienia: „Bardzo trudny” z opisem (30 poziomów, 9/12/16, słowa 5–16 liter), start od poziomu 1, osobny zapis i zachowany normalny postęp');
 
-    // L2 (4×3) → L3 (4×4, 16 kafelków, hasło 16-literowe).
+    // L2 (4×3) → L3 (4×4, 16 kafelków, najdłuższe hasło na planszy).
     vs = await solveAndFinish(vp, VH_LEVEL(2), { veryHard: true });
     assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 2 });
     assert.deepEqual(parseProgress(vs), { levelIndex: 4 });
@@ -1446,19 +1458,20 @@ try {
     assert.equal(VH_LEVEL(3).columns, 4);
     assert.equal(VH_LEVEL(3).rows, 4);
     assert.equal(vs.tiles.length, 16);
-    assert.ok(vs.groups.some((group) => group.length === 16), 'jest pole 16-literowego hasła');
-    const row16 = vs.rows.find((row) => row.length === 16);
-    assert.ok(row16, 'wiersz 16-literowego hasła');
-    assert.equal(row16.cells.length, 16);
-    assert.equal(row16.blanks, 16);
-    const vhLayout = await vp.evaluate(() => {
+    const vh3MaxLen = Math.max(...VH_LEVEL(3).solverWords.map((w) => w.word.length));
+    assert.ok(vs.groups.some((group) => group.length === vh3MaxLen), `jest pole ${vh3MaxLen}-literowego hasła`);
+    const rowMax = vs.rows.find((row) => row.length === vh3MaxLen);
+    assert.ok(rowMax, `wiersz ${vh3MaxLen}-literowego hasła`);
+    assert.equal(rowMax.cells.length, vh3MaxLen);
+    assert.equal(rowMax.blanks, vh3MaxLen);
+    const vhLayout = await vp.evaluate((maxLen) => {
       const app = document.getElementById('app');
       const hint = document.getElementById('btn-hint').getBoundingClientRect();
       const answers = document.getElementById('answers').getBoundingClientRect();
       const board = document.getElementById('board');
       const boardRect = board.getBoundingClientRect();
       const tiles = [...board.querySelectorAll('.tile')].map((el) => el.getBoundingClientRect());
-      const row = document.querySelector('#answers .answer-row[data-length="16"]');
+      const row = document.querySelector(`#answers .answer-row[data-length="${maxLen}"]`);
       const rowRect = row.getBoundingClientRect();
       const cells = [...row.querySelectorAll('.cell')].map((el) => el.getBoundingClientRect());
       return {
@@ -1471,11 +1484,11 @@ try {
         board: { left: boardRect.left, right: boardRect.right, top: boardRect.top, bottom: boardRect.bottom, w: boardRect.width, h: boardRect.height },
         tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height })),
         answers: { top: answers.top, bottom: answers.bottom },
-        row16: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
+        rowMax: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
         cells: cells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
         hint: { top: hint.top, bottom: hint.bottom },
       };
-    });
+    }, vh3MaxLen);
     assert.equal(vhLayout.gridColumns, 4, 'plansza 4×4 ma 4 kolumny');
     assert.equal(vhLayout.tiles.length, 16);
     assert.ok(vhLayout.scrollWidth <= vhLayout.innerWidth, 'brak poziomego przewijania na 390×844');
@@ -1490,22 +1503,23 @@ try {
     // 4 wiersze po 4 kafelki
     const rowTops = [...new Set(vhLayout.tiles.map((t) => Math.round(t.top)))];
     assert.equal(rowTops.length, 4, '4 wiersze kafelków');
-    assert.ok(vhLayout.row16.left >= 0 && vhLayout.row16.right <= vhLayout.innerWidth);
+    assert.ok(vhLayout.rowMax.left >= 0 && vhLayout.rowMax.right <= vhLayout.innerWidth);
     assert.ok(vhLayout.cells.every((c) => c.left >= 0 && c.right <= vhLayout.innerWidth));
     await vp.screenshot({ path: path.join(outDir, '19-very-hard-4x4.png') });
 
-    // Ukończenie L3: najdłuższe (16-literowe) hasło układane na końcu.
+    // Ukończenie L3: najdłuższe hasło układane na końcu.
     vs = await solveAndFinish(vp, VH_LEVEL(3), { veryHard: true });
-    assert.ok(vs.rows.some((row) => row.length === 16 && row.kind === 'solved'), '16-literowe hasło odgadnięte');
+    assert.ok(vs.rows.some((row) => row.length === vh3MaxLen && row.kind === 'solved'), `${vh3MaxLen}-literowe hasło odgadnięte`);
     assert.deepEqual(parseVeryHardProgress(vs), { levelIndex: 3 });
     assert.deepEqual(parseProgress(vs), { levelIndex: 4 });
     await vp.screenshot({ path: path.join(outDir, '20-very-hard-level3-result.png') });
-    step('poziom 2 (4×3) i poziom 3 (4×4, 16 kafelków): 4 kolumny × 4 rzędy, 16 kratek mieści się w szerokości, hasło 16-literowe ukończone');
+    step(`poziom 2 (4×3) i poziom 3 (4×4, 16 kafelków): 4 kolumny × 4 rzędy, 16 kratek mieści się w szerokości, najdłuższe ${vh3MaxLen}-literowe hasło ukończone`);
   }
 
   /* ---------------------------- 15. Wąskie ekrany (4×4, 320 px) ---------------------------- */
-  console.log('\n[15] Tryb bardzo trudny: wąskie ekrany 320×568 i 320×480 z planszą 4×4 i polem 16 liter');
+  console.log('\n[15] Tryb bardzo trudny: wąskie ekrany 320×568 i 320×480 z planszą 4×4 i polem najdłuższego hasła');
 
+  const narrowMaxLen = Math.max(...VH_LEVEL(3).solverWords.map((w) => w.word.length));
   for (const [vhWidth, vhHeight, shot] of [
     [320, 568, '21-very-hard-narrow-320x568.png'],
     [320, 480, '22-very-hard-narrow-320x480.png'],
@@ -1521,13 +1535,13 @@ try {
     const ns = await readState(narrowVH.page);
     assertLevelShape(ns, VH_LEVEL(3));
     assert.equal(ns.tiles.length, 16);
-    const nLayout = await narrowVH.page.evaluate(() => {
+    const nLayout = await narrowVH.page.evaluate((maxLen) => {
       const app = document.getElementById('app');
       const hint = document.getElementById('btn-hint').getBoundingClientRect();
       const board = document.getElementById('board');
       const boardRect = board.getBoundingClientRect();
       const tiles = [...board.querySelectorAll('.tile')].map((el) => el.getBoundingClientRect());
-      const row = document.querySelector('#answers .answer-row[data-length="16"]');
+      const row = document.querySelector(`#answers .answer-row[data-length="${maxLen}"]`);
       const rowRect = row.getBoundingClientRect();
       const cells = [...row.querySelectorAll('.cell')].map((el) => el.getBoundingClientRect());
       return {
@@ -1539,18 +1553,18 @@ try {
         gridColumns: getComputedStyle(board).gridTemplateColumns.split(' ').length,
         board: { left: boardRect.left, right: boardRect.right, top: boardRect.top, bottom: boardRect.bottom, w: boardRect.width, h: boardRect.height },
         tiles: tiles.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height })),
-        row16: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
+        rowMax: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
         cells: cells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
         hint: { top: hint.top, bottom: hint.bottom },
       };
-    });
+    }, narrowMaxLen);
     assert.equal(nLayout.gridColumns, 4, `${vhWidth}×${vhHeight}: plansza 4 kolumny`);
     assert.equal(nLayout.tiles.length, 16);
     assert.ok(nLayout.scrollWidth <= nLayout.innerWidth, `${vhWidth}×${vhHeight}: brak poziomego przewijania`);
     assert.ok(nLayout.appScrollHeight <= nLayout.appClientHeight + 1, `${vhWidth}×${vhHeight}: cała gra mieści się na ekranie`);
     assert.ok(nLayout.hint.bottom <= nLayout.innerHeight, `${vhWidth}×${vhHeight}: przycisk podpowiedzi widoczny`);
     assert.ok(Math.abs(nLayout.board.w - nLayout.board.h) < 1.5, `${vhWidth}×${vhHeight}: plansza 4×4 kwadratowa`);
-    assert.ok(nLayout.row16.left >= 0 && nLayout.row16.right <= nLayout.innerWidth, `${vhWidth}×${vhHeight}: wiersz 16 kratek mieści się w szerokości`);
+    assert.ok(nLayout.rowMax.left >= 0 && nLayout.rowMax.right <= nLayout.innerWidth, `${vhWidth}×${vhHeight}: wiersz najdłuższego hasła mieści się w szerokości`);
     assert.ok(nLayout.cells.every((c) => c.left >= 0 && c.right <= nLayout.innerWidth));
     for (const tile of nLayout.tiles) {
       assert.ok(tile.left >= 0 && tile.right <= nLayout.innerWidth);
@@ -1559,7 +1573,7 @@ try {
     }
     await narrowVH.page.screenshot({ path: path.join(outDir, shot) });
   }
-  step('320×568 i 320×480: plansza 4×4 z 16 kafelkami i pole 16-literowego hasła mieszczą się bez poziomego przewijania i mieszczą grę na ekranie');
+  step(`320×568 i 320×480: plansza 4×4 z 16 kafelkami i pole ${narrowMaxLen}-literowego hasła mieszczą się bez poziomego przewijania i mieszczą grę na ekranie`);
 
   /* ---------------------------- 16. Tryb bardzo trudny: finał, „Zagraj od nowa”, reset, przełączanie ---------------------------- */
   console.log('\n[16] Tryb bardzo trudny: ekran końcowy, „Zagraj od nowa”, osobny reset, przełączanie trybów');
@@ -1581,7 +1595,7 @@ try {
     assert.match(await fp.locator('#result-text').textContent(), /30 poziomów trybu bardzo trudnego/);
     assert.deepEqual(await fp.locator('#result-stats .stat-chip').allTextContents(), [
       '30 poziomów',
-      `${VERY_HARD_TOTAL_WORDS} hasła`,
+      wordCountLabel(VERY_HARD_TOTAL_WORDS),
       'Bez podpowiedzi!',
     ]);
     assert.equal(await fp.locator('#btn-result-primary').textContent(), 'Zagraj od nowa');
@@ -1595,7 +1609,7 @@ try {
     assert.deepEqual(parseProgress(fs), { levelIndex: 3 });
     assert.equal(fs.veryHardProgress, null, '„Zagraj od nowa” czyści tylko postęp bardzo trudny');
     assert.deepEqual(parseSettings(fs), { sound: true, difficulty: 'very-hard' });
-    step('ekran końcowy bardzo trudny: 30 poziomów i 163 hasła; „Zagraj od nowa” wraca do L1 i nie psuje postępu normalnego');
+    step(`ekran końcowy bardzo trudny: 30 poziomów i ${wordCountLabel(VERY_HARD_TOTAL_WORDS)}; „Zagraj od nowa” wraca do L1 i nie psuje postępu normalnego`);
 
     // Osobny reset w trybie bardzo trudnym.
     const vhReset = await newGamePage({

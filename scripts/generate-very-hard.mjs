@@ -4,8 +4,10 @@
 //   node scripts/generate-very-hard.mjs --verify     # sprawdza scripts/very-hard-level-data.json
 //   node scripts/generate-very-hard.mjs --generate   # szuka nowych plansz i zapisuje very-hard-generated.json
 //
-// Słownik zaakceptowanych słów (>6 liter, podstawowe formy) leży w scripts/very-hard-words.txt.
+// Słownik zaakceptowanych słów (5–16 liter, podstawowe formy) leży w scripts/very-hard-words.txt.
 // Wyszukiwanie haseł używa trie + DFS z przycinaniem po prefiksach (również dla planszy 4×4).
+// Hasła w poziomie pochodzą z różnych rodzin słowotwórczych: żadne dwa nie mają wspólnego
+// 4-literowego fragmentu, nie są anagramami i nie różnią się odległością Levenshteina ≤ 2.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const DICT_URL = new URL('./very-hard-words.txt', import.meta.url);
@@ -13,11 +15,12 @@ const DATA_URL = new URL('./very-hard-level-data.json', import.meta.url);
 const OUT_URL = new URL('./very-hard-generated.json', import.meta.url);
 
 const ALPHABET = [...'aąbcćdeęfghijklłmnńoóprsśtuwyzźż'];
+const MIN_WORD_LENGTH = 5;
 const DICTIONARY = readFileSync(DICT_URL, 'utf8')
   .trim()
   .split(/\r?\n/)
   .map((word) => word.trim())
-  .filter((word) => word.length >= 7 && word.length <= 16);
+  .filter((word) => word.length >= MIN_WORD_LENGTH && word.length <= 16);
 
 function dimsFor(size) {
   if (size === 9) return { columns: 3, rows: 3 };
@@ -93,6 +96,56 @@ function evaluateBoard(letters, columns, rows, trie = TRIE) {
   return { unique, coverage: covered.size };
 }
 
+function longestCommonSubstring(a, b) {
+  let best = 0;
+  const row = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = 0;
+    for (let j = 1; j <= b.length; j++) {
+      const old = row[j];
+      row[j] = a[i - 1] === b[j - 1] ? previous + 1 : 0;
+      if (row[j] > best) best = row[j];
+      previous = old;
+    }
+  }
+  return best;
+}
+
+function isAnagramPair(a, b) {
+  return a.length === b.length && [...a].sort().join('') === [...b].sort().join('');
+}
+
+function levenshteinDistance(a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+function isDiverseWordSet(words) {
+  for (let i = 0; i < words.length; i++) {
+    for (let j = i + 1; j < words.length; j++) {
+      if (
+        longestCommonSubstring(words[i], words[j]) >= 4 ||
+        isAnagramPair(words[i], words[j]) ||
+        levenshteinDistance(words[i], words[j]) <= 2
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 function validateLevel(level, index) {
   const errors = [];
   const size = level.letters.length;
@@ -106,8 +159,18 @@ function validateLevel(level, index) {
   if (level.words.length < 5) errors.push(`mniej niż 5 haseł (${level.words.length})`);
   if (level.words.length > 20) errors.push(`więcej niż ~20 haseł (${level.words.length})`);
   if (new Set(level.words).size !== level.words.length) errors.push('duplikat w poziomie');
-  if (level.words.some((word) => word.length < 7 || word.length > size)) {
-    errors.push('hasło poza zakresem długości 7..liczba kafelków');
+  if (level.words.some((word) => word.length < MIN_WORD_LENGTH || word.length > size)) {
+    errors.push(`hasło poza zakresem długości ${MIN_WORD_LENGTH}..liczba kafelków`);
+  }
+  for (let i = 0; i < level.words.length; i++) {
+    for (let j = i + 1; j < level.words.length; j++) {
+      const a = level.words[i];
+      const b = level.words[j];
+      const shared = longestCommonSubstring(a, b);
+      if (shared >= 4) errors.push(`wspólny fragment ${shared} liter: ${a}/${b}`);
+      if (isAnagramPair(a, b)) errors.push(`anagramy: ${a}/${b}`);
+      else if (levenshteinDistance(a, b) <= 2) errors.push(`zbyt podobne hasła (odległość ${levenshteinDistance(a, b)}): ${a}/${b}`);
+    }
   }
   const { unique, coverage } = evaluateBoard([...level.letters], level.columns, level.rows);
   const actualWords = unique.map((entry) => entry.word).sort();
@@ -185,7 +248,7 @@ function weightedAlphabet() {
 function findBoardsForSize(size, target, rng) {
   const { columns, rows } = dimsFor(size);
   const neighbors = buildNeighbors(columns, rows);
-  const pool = DICTIONARY.filter((word) => word.length >= 7 && word.length <= size);
+  const pool = DICTIONARY.filter((word) => word.length >= MIN_WORD_LENGTH && word.length <= size);
   const byLength = new Map();
   for (const word of pool) {
     if (!byLength.has(word.length)) byLength.set(word.length, []);
@@ -267,7 +330,8 @@ function findBoardsForSize(size, target, rng) {
       if (
         evaluation.unique.length >= 5 &&
         evaluation.unique.length <= 20 &&
-        evaluation.coverage === size
+        evaluation.coverage === size &&
+        isDiverseWordSet(evaluation.unique.map((entry) => entry.word))
       ) {
         const key = letters.join('');
         if (!seen.has(key)) {

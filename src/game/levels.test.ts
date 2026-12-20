@@ -91,6 +91,37 @@ function shuffled<T>(items: T[], rng: () => number): T[] {
   return arr;
 }
 
+function longestCommonSubstring(a: string, b: string): number {
+  let best = 0;
+  const row = new Array<number>(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = 0;
+    for (let j = 1; j <= b.length; j++) {
+      const old = row[j];
+      row[j] = a[i - 1] === b[j - 1] ? previous + 1 : 0;
+      if (row[j] > best) best = row[j];
+      previous = old;
+    }
+  }
+  return best;
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
 describe('alfabet polski', () => {
   it('obsługuje wszystkie 32 litery, w tym znaki diakrytyczne', () => {
     expect(ALL_POLISH_LETTERS).toHaveLength(32);
@@ -385,12 +416,12 @@ describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_V
       expect(VERY_HARD_BOARD_DIMENSIONS).toContainEqual(expectedDims);
     });
 
-    it('każde hasło ma >6 liter (7–tyle ile kafelków), bez duplikatów, dokładnie jedną ścieżkę ortogonalną', () => {
+    it('każde hasło ma co najmniej 5 liter (5–tyle ile kafelków), bez duplikatów, dokładnie jedną ścieżkę ortogonalną', () => {
       const cols = level.columns;
       const seen = new Set<string>();
       for (const entry of level.words) {
         expect(isPolishWord(entry.word), `„${entry.word}”`).toBe(true);
-        expect(entry.length, `„${entry.word}”`).toBeGreaterThanOrEqual(7);
+        expect(entry.length, `„${entry.word}”`).toBeGreaterThanOrEqual(5);
         expect(entry.length, `„${entry.word}”`).toBeLessThanOrEqual(level.letters.length);
         expect(seen.has(entry.word), `duplikat „${entry.word}”`).toBe(false);
         seen.add(entry.word);
@@ -427,12 +458,12 @@ describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_V
       );
     });
 
-    it('walidator akceptuje poziom bardzo trudny (min. 7 liter, bez górnego limitu haseł)', () => {
+    it('walidator akceptuje poziom bardzo trudny (min. 5 liter, bez górnego limitu haseł)', () => {
       const result = validateRawLevel(raw, {
         expectedId: index + 1,
         expectedLetterCount: VERY_HARD_EXPECTED_LETTER_COUNTS[index],
         minWords: 5,
-        minWordLength: 7,
+        minWordLength: 5,
       });
       expect(result.errors).toEqual([]);
       expect(result.ok).toBe(true);
@@ -447,7 +478,7 @@ describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_V
       expect(stats?.totalUses).toBe(stats?.totalWordLetters);
     });
 
-    it('pola odpowiedzi i podpowiedzi obsługują hasła do 16 liter', () => {
+    it('pola odpowiedzi i podpowiedzi obsługują najdłuższe hasła poziomu', () => {
       let state = createGameState(level);
       const maxLen = Math.max(...level.words.map((w) => w.length));
       const groups = getAnswerGroups(state);
@@ -493,16 +524,36 @@ describe('tryb bardzo trudny — reguły globalne', () => {
     }
   });
 
-  it('wszystkie hasła mają >6 liter; są wśród nich hasła 12- i 16-literowe', () => {
-    expect(allWords.length).toBe(163);
-    expect(allWords.every((word) => word.length >= 7 && word.length <= 16)).toBe(true);
-    expect(allWords.some((word) => word.length === 16)).toBe(true);
-    expect(allWords.some((word) => word.length === 12)).toBe(true);
+  it('każdy poziom ma zróżnicowane hasła: brak wspólnego fragmentu 4 liter, anagramów i par z odległością Levenshteina ≤ 2', () => {
+    for (const level of VERY_HARD_LEVELS) {
+      const words = level.words.map((entry) => entry.word);
+      for (let i = 0; i < words.length; i++) {
+        for (let j = i + 1; j < words.length; j++) {
+          const shared = longestCommonSubstring(words[i], words[j]);
+          expect(shared, `L${level.id}: „${words[i]}” / „${words[j]}”`).toBeLessThan(4);
+          expect(
+            [...words[i]].sort().join(''),
+            `L${level.id}: anagramy „${words[i]}” / „${words[j]}”`,
+          ).not.toBe([...words[j]].sort().join(''));
+          expect(
+            levenshteinDistance(words[i], words[j]),
+            `L${level.id}: zbyt podobne „${words[i]}” / „${words[j]}”`,
+          ).toBeGreaterThan(2);
+        }
+      }
+    }
+  });
+
+  it('wszystkie hasła mają 5–11 liter (tryb dopuszcza 5–16); są wśród nich hasła 10- i 11-literowe', () => {
+    expect(allWords.length).toBe(151);
+    expect(allWords.every((word) => word.length >= 5 && word.length <= 16)).toBe(true);
+    expect(Math.max(...allWords.map((w) => w.length))).toBe(11);
+    expect(allWords.some((word) => word.length === 11)).toBe(true);
+    expect(allWords.some((word) => word.length === 10)).toBe(true);
     const lengths = new Set(allWords.map((w) => w.length));
-    expect(lengths.has(7)).toBe(true);
-    expect(Math.max(...allWords.map((w) => w.length))).toBe(16);
+    expect(lengths.has(5)).toBe(true);
     // duplikaty między poziomami są dozwolone (nie wymagamy globalnej unikalności)
-    expect(new Set(allWords).size).toBe(124);
+    expect(new Set(allWords).size).toBe(139);
   });
 
   it('każda kolejność rozwiązywania haseł jest bezpieczna na każdym poziomie', () => {
