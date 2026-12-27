@@ -21,7 +21,12 @@ import {
   HARD_MODE_START_INDEX,
   HARD_MODE_START_LEVEL,
   LEVELS,
+  NEXT_CHAPTER_BOARD_DIMENSIONS,
+  NEXT_CHAPTER_EXPECTED_LETTER_COUNTS,
+  NEXT_CHAPTER_EXPECTED_WORD_COUNTS,
+  NEXT_CHAPTER_LEVELS,
   RAW_LEVELS,
+  RAW_NEXT_CHAPTER_LEVELS,
   RAW_VERY_HARD_LEVELS,
   VERY_HARD_BOARD_DIMENSIONS,
   VERY_HARD_EXPECTED_LETTER_COUNTS,
@@ -400,20 +405,41 @@ describe('zestaw poziomów — reguły globalne', () => {
   });
 });
 
-describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_VERY_HARD_LEVELS[index] })))(
-  'poziom bardzo trudny $level.id',
-  ({ level, index, raw }) => {
+const extraChapterCases = [
+  ...VERY_HARD_LEVELS.map((level, index) => ({
+    chapter: 'bardzo trudny',
+    level,
+    index,
+    raw: RAW_VERY_HARD_LEVELS[index],
+    letterCounts: VERY_HARD_EXPECTED_LETTER_COUNTS,
+    wordCounts: VERY_HARD_EXPECTED_WORD_COUNTS,
+    dimensions: VERY_HARD_BOARD_DIMENSIONS,
+  })),
+  ...NEXT_CHAPTER_LEVELS.map((level, index) => ({
+    chapter: 'kolejne 30 poziomów',
+    level,
+    index,
+    raw: RAW_NEXT_CHAPTER_LEVELS[index],
+    letterCounts: NEXT_CHAPTER_EXPECTED_LETTER_COUNTS,
+    wordCounts: NEXT_CHAPTER_EXPECTED_WORD_COUNTS,
+    dimensions: NEXT_CHAPTER_BOARD_DIMENSIONS,
+  })),
+];
+
+describe.each(extraChapterCases)(
+  'poziom $chapter $level.id',
+  ({ level, index, raw, letterCounts, wordCounts, dimensions }) => {
     it('ma wymaganą liczbę liter, wymiary planszy (3×3 / 4×3 / 4×4) i co najmniej 5 haseł', () => {
       expect(level.id).toBe(index + 1);
-      expect(level.letters).toHaveLength(VERY_HARD_EXPECTED_LETTER_COUNTS[index]);
-      const size = VERY_HARD_EXPECTED_LETTER_COUNTS[index];
+      expect(level.letters).toHaveLength(letterCounts[index]);
+      const size = letterCounts[index];
       const expectedDims =
         size === 9 ? { columns: 3, rows: 3 } : size === 12 ? { columns: 4, rows: 3 } : { columns: 4, rows: 4 };
       expect({ columns: level.columns, rows: level.rows }).toEqual(expectedDims);
       expect(level.columns * level.rows).toBe(level.letters.length);
       expect(level.words.length).toBeGreaterThanOrEqual(5);
-      expect(level.words.length).toBe(VERY_HARD_EXPECTED_WORD_COUNTS[index]);
-      expect(VERY_HARD_BOARD_DIMENSIONS).toContainEqual(expectedDims);
+      expect(level.words.length).toBe(wordCounts[index]);
+      expect(dimensions).toContainEqual(expectedDims);
     });
 
     it('każde hasło ma co najmniej 5 liter (5–tyle ile kafelków), bez duplikatów, dokładnie jedną ścieżkę ortogonalną', () => {
@@ -461,7 +487,7 @@ describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_V
     it('walidator akceptuje poziom bardzo trudny (min. 5 liter, bez górnego limitu haseł)', () => {
       const result = validateRawLevel(raw, {
         expectedId: index + 1,
-        expectedLetterCount: VERY_HARD_EXPECTED_LETTER_COUNTS[index],
+        expectedLetterCount: letterCounts[index],
         minWords: 5,
         minWordLength: 5,
       });
@@ -499,17 +525,42 @@ describe.each(VERY_HARD_LEVELS.map((level, index) => ({ level, index, raw: RAW_V
   },
 );
 
-describe('tryb bardzo trudny — reguły globalne', () => {
+const extraChapterGlobalCases = [
+  {
+    name: 'tryb bardzo trudny',
+    levels: VERY_HARD_LEVELS,
+    raw: RAW_VERY_HARD_LEVELS,
+    letterCounts: VERY_HARD_EXPECTED_LETTER_COUNTS,
+    wordCounts: VERY_HARD_EXPECTED_WORD_COUNTS,
+    totalWords: 151,
+    uniqueWords: 139,
+    maxLength: 11,
+    seed: 20261220,
+  },
+  {
+    name: 'rozdział 4 — kolejne 30 poziomów',
+    levels: NEXT_CHAPTER_LEVELS,
+    raw: RAW_NEXT_CHAPTER_LEVELS,
+    letterCounts: NEXT_CHAPTER_EXPECTED_LETTER_COUNTS,
+    wordCounts: NEXT_CHAPTER_EXPECTED_WORD_COUNTS,
+    totalWords: 150,
+    uniqueWords: 131,
+    maxLength: 11,
+    seed: 20261221,
+  },
+];
+
+describe.each(extraChapterGlobalCases)('$name — reguły globalne', ({ levels, raw, letterCounts, wordCounts, totalWords, uniqueWords, maxLength, seed }) => {
   const expectedPattern = Array.from({ length: 10 }, () => [9, 12, 16]).flat();
-  const allWords = VERY_HARD_LEVELS.flatMap((level) => level.words.map((w) => w.word));
+  const allWords = levels.flatMap((level) => level.words.map((w) => w.word));
 
   it('ma dokładnie 30 poziomów w cyklu 9, 12, 16 powtórzonym 10 razy', () => {
-    expect(VERY_HARD_LEVELS).toHaveLength(30);
-    expect(RAW_VERY_HARD_LEVELS).toHaveLength(30);
-    expect(VERY_HARD_EXPECTED_LETTER_COUNTS).toEqual(expectedPattern);
-    expect(VERY_HARD_LEVELS.map((l) => l.letters.length)).toEqual(expectedPattern);
+    expect(levels).toHaveLength(30);
+    expect(raw).toHaveLength(30);
+    expect(letterCounts).toEqual(expectedPattern);
+    expect(levels.map((l) => l.letters.length)).toEqual(expectedPattern);
     const counts = { 9: 0, 12: 0, 16: 0 };
-    for (const level of VERY_HARD_LEVELS) counts[level.letters.length as 9 | 12 | 16] += 1;
+    for (const level of levels) counts[level.letters.length as 9 | 12 | 16] += 1;
     expect(counts).toEqual({ 9: 10, 12: 10, 16: 10 });
 
     const dimsBySize: Record<number, { columns: number; rows: number }> = {
@@ -517,15 +568,16 @@ describe('tryb bardzo trudny — reguły globalne', () => {
       12: { columns: 4, rows: 3 },
       16: { columns: 4, rows: 4 },
     };
-    for (const level of VERY_HARD_LEVELS) {
+    for (const level of levels) {
       const dims = dimsBySize[level.letters.length];
       expect({ columns: level.columns, rows: level.rows }).toEqual(dims);
       expect(level.words.length).toBeGreaterThanOrEqual(5);
     }
+    expect(wordCounts).toHaveLength(30);
   });
 
   it('każdy poziom ma zróżnicowane hasła: brak wspólnego fragmentu 4 liter, anagramów i par z odległością Levenshteina ≤ 2', () => {
-    for (const level of VERY_HARD_LEVELS) {
+    for (const level of levels) {
       const words = level.words.map((entry) => entry.word);
       for (let i = 0; i < words.length; i++) {
         for (let j = i + 1; j < words.length; j++) {
@@ -544,21 +596,19 @@ describe('tryb bardzo trudny — reguły globalne', () => {
     }
   });
 
-  it('wszystkie hasła mają 5–11 liter (tryb dopuszcza 5–16); są wśród nich hasła 10- i 11-literowe', () => {
-    expect(allWords.length).toBe(151);
+  it('wszystkie hasła mieszczą się w zakresie 5–16 liter, a ich długości i liczba są zgodne z danymi', () => {
+    expect(allWords.length).toBe(totalWords);
     expect(allWords.every((word) => word.length >= 5 && word.length <= 16)).toBe(true);
-    expect(Math.max(...allWords.map((w) => w.length))).toBe(11);
-    expect(allWords.some((word) => word.length === 11)).toBe(true);
-    expect(allWords.some((word) => word.length === 10)).toBe(true);
+    expect(Math.max(...allWords.map((w) => w.length))).toBe(maxLength);
     const lengths = new Set(allWords.map((w) => w.length));
     expect(lengths.has(5)).toBe(true);
     // duplikaty między poziomami są dozwolone (nie wymagamy globalnej unikalności)
-    expect(new Set(allWords).size).toBe(139);
+    expect(new Set(allWords).size).toBe(uniqueWords);
   });
 
   it('każda kolejność rozwiązywania haseł jest bezpieczna na każdym poziomie', () => {
-    const rng = mulberry32(20261220);
-    for (const level of VERY_HARD_LEVELS) {
+    const rng = mulberry32(seed);
+    for (const level of levels) {
       const naturalOrder = level.words.map((_, i) => i);
       const orders: number[][] = [naturalOrder, [...naturalOrder].reverse()];
       for (let k = 0; k < 12; k++) orders.push(shuffled(naturalOrder, rng));
@@ -579,7 +629,7 @@ describe('tryb bardzo trudny — reguły globalne', () => {
   });
 
   it('same podpowiedzi wystarczą do ukończenia każdego poziomu bardzo trudnego', () => {
-    for (const level of VERY_HARD_LEVELS) {
+    for (const level of levels) {
       let state = createGameState(level);
       let guard = 0;
       while (!isLevelComplete(state) && guard < 500) {

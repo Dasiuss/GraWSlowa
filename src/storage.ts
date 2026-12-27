@@ -4,16 +4,21 @@ export interface KeyValueStorage {
   removeItem(key: string): void;
 }
 
-export type Difficulty = 'normal' | 'hard' | 'very-hard';
+export type Difficulty = 'normal' | 'hard' | 'very-hard' | 'next';
 
 export interface Progress {
   levelIndex: number;
-  /** Poziom trybu normalnego zapamiętany w chwili przejścia do trybu trudnego. */
+  /** Poziom rozdziału normalnego zapamiętany w chwili przejścia do rozdziału trudnego. */
   normalResumeIndex?: number;
 }
 
-/** Postęp trybu „Bardzo trudny” — niezależny od postępu trybów Normalny i Trudny. */
+/** Postęp rozdziału „Bardzo trudny” — niezależny od postępu rozdziałów Normalny i Trudny. */
 export interface VeryHardProgress {
+  levelIndex: number;
+}
+
+/** Postęp rozdziału 4 („Kolejne 30 poziomów”) — niezależny od pozostałych rozdziałów. */
+export interface NextChapterProgress {
   levelIndex: number;
 }
 
@@ -26,6 +31,7 @@ export const STORAGE_KEYS = {
   progress: 'gra-w-slowa:progress:v1',
   settings: 'gra-w-slowa:settings:v1',
   veryHardProgress: 'gra-w-slowa:progress-very-hard:v1',
+  nextChapterProgress: 'gra-w-slowa:progress-next-chapter:v1',
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = { sound: true, difficulty: 'normal' };
@@ -136,6 +142,36 @@ export function resetVeryHardProgress(storage?: KeyValueStorage | null): boolean
   }
 }
 
+export function loadNextChapterProgress(
+  levelCount: number,
+  storage?: KeyValueStorage | null,
+): NextChapterProgress {
+  const pin = resolveStorage(storage);
+  const parsed = readJson<Partial<NextChapterProgress>>(pin, STORAGE_KEYS.nextChapterProgress);
+  return { levelIndex: clampLevelIndex(parsed?.levelIndex, levelCount) };
+}
+
+export function saveNextChapterProgress(
+  progress: NextChapterProgress,
+  storage?: KeyValueStorage | null,
+): boolean {
+  const pin = resolveStorage(storage);
+  return writeJson(pin, STORAGE_KEYS.nextChapterProgress, {
+    levelIndex: Math.max(0, Math.trunc(progress.levelIndex)),
+  } satisfies NextChapterProgress);
+}
+
+export function resetNextChapterProgress(storage?: KeyValueStorage | null): boolean {
+  const pin = resolveStorage(storage);
+  if (!pin) return false;
+  try {
+    pin.removeItem(STORAGE_KEYS.nextChapterProgress);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadSettings(storage?: KeyValueStorage | null): Settings {
   const pin = resolveStorage(storage);
   const parsed = readJson<Partial<Settings>>(pin, STORAGE_KEYS.settings);
@@ -144,7 +180,8 @@ export function loadSettings(storage?: KeyValueStorage | null): Settings {
     difficulty:
       parsed?.difficulty === 'hard' ||
       parsed?.difficulty === 'normal' ||
-      parsed?.difficulty === 'very-hard'
+      parsed?.difficulty === 'very-hard' ||
+      parsed?.difficulty === 'next'
         ? parsed.difficulty
         : DEFAULT_SETTINGS.difficulty,
   };

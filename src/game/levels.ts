@@ -416,3 +416,202 @@ export const VERY_HARD_BOARD_DIMENSIONS: readonly { columns: number; rows: numbe
 ];
 
 export const VERY_HARD_LEVELS: LevelDefinition[] = RAW_VERY_HARD_LEVELS.map((raw) => buildLevel(raw));
+
+
+export const RAW_NEXT_CHAPTER_LEVELS: RawLevel[] = [
+  {
+    id: 1,
+    // 3×3: g n a / a t r / n e k
+    letters: letters('gnaatrnek'),
+    words: ['ekran', 'ganek', 'narta', 'ranga', 'antena'],
+  },
+  {
+    id: 2,
+    // 4×3: ć a r b / y k u a / t s i n
+    letters: letters('ćarbykuatsin'),
+    words: ['nauka', 'ruina', 'skarb', 'nabrać', 'urbanistyka'],
+  },
+  {
+    id: 3,
+    // 4×4: ć a w s / i z o k / y p r u / t s o t
+    letters: letters('ćawsizokyprutsot'),
+    words: ['proza', 'skoro', 'wozić', 'prosty', 'utorować'],
+  },
+  {
+    id: 4,
+    // 3×3: ż o p / a s a / r t m
+    letters: letters('żopasartm'),
+    words: ['astma', 'masaż', 'pożar', 'straż', 'trasa'],
+  },
+  {
+    id: 5,
+    // 4×3: ć e l a / ś k o w / y z r y
+    letters: letters('ćelaśkowyzry'),
+    words: ['rywal', 'walor', 'woleć', 'wyrok', 'korzyść'],
+  },
+  {
+    id: 6,
+    // 4×4: o s c k / w i e i / k a n c / o l o j
+    letters: letters('osckwieikancoloj'),
+    words: ['scena', 'siano', 'kolano', 'ojciec', 'sowiecki'],
+  },
+  {
+    id: 7,
+    // 3×3: r a z / y w s / l a ł
+    letters: letters('razywslał'),
+    words: ['rywal', 'sława', 'szary', 'wyraz', 'zawał'],
+  },
+  {
+    id: 8,
+    // 4×3: t ć o s / r a w a / s t o p
+    letters: letters('tćosrawastop'),
+    words: ['start', 'stopa', 'towar', 'trawa', 'pasować'],
+  },
+  {
+    id: 9,
+    // 4×4: d o b o / a t s w / a r a n / t e i k
+    letters: letters('doboatswaranteik'),
+    words: ['narta', 'stado', 'taras', 'ankieta', 'swoboda'],
+  },
+  {
+    id: 10,
+    // 3×3: b i l / o t e / h a r
+    letters: letters('bilotehar'),
+    words: ['bilet', 'elita', 'hotel', 'litera', 'bohater'],
+  },
+  {
+    id: 11,
+    // 4×3: e c o w / n a r a / e k p ć
+    letters: letters('ecownaraekpć'),
+    words: ['karać', 'ocena', 'prawo', 'ranek', 'pracować'],
+  },
+  {
+    id: 12,
+    // 4×4: w y r e / o p a c / m s z z / j e ć y
+    letters: letters('wyreopacmszzjećy'),
+    words: ['szary', 'wyraz', 'raczyć', 'spacer', 'sejmowy'],
+  },
+  {
+    id: 13,
+    // 3×3: ć i a / y w t / ż a r
+    letters: letters('ćiaywtżar'),
+    words: ['warta', 'ważyć', 'wiatr', 'żywić', 'trawić'],
+  },
+  {
+    id: 14,
+    // 4×3: z y w c / s j a z / a p r o
+    letters: letters('zywcsjazapro'),
+    words: ['pasja', 'prawy', 'proza', 'szyja', 'wczorajszy'],
+  },
+  {
+    id: 15,
+    // 4×4: m a r p / e d z o / i n e b / ć i w a
+    letters: letters('marpedzoinebćiwa'),
+    words: ['bawić', 'pozew', 'winda', 'marzenie', 'bezradnie'],
+  },
+  {
+    id: 16,
+    // 3×3: n a t / e r u / s a k
+    letters: letters('naterusak'),
+    words: ['arena', 'senat', 'taras', 'akurat', 'natura'],
+  },
+  {
+    id: 17,
+    // 4×3: p o r e / m e t t / i n i s
+    letters: letters('poremettinis'),
+    words: ['metro', 'tempo', 'tenis', 'import', 'minister'],
+  },
+  {
+    id: 18,
+    // 4×4: n b o d / i e p o / l r a n / e k k i
+    letters: letters('nbodiepolranekki'),
+    words: ['ekran', 'lekki', 'niebo', 'opona', 'podobnie'],
+  },
+  {
+    id: 19,
+    // 3×3: t o d / a w a / ć k r
+    letters: letters('todawaćkr'),
+    words: ['dawać', 'kwota', 'towar', 'krawat', 'radować'],
+  },
+  {
+    id: 20,
+    // 4×3: r a n y / t c i n / a j e m
+    letters: letters('ranytcinajem'),
+    words: ['mniej', 'narta', 'racja', 'ciemny', 'tajemnica'],
+  },
+  {
+    id: 21,
+    // 4×4: n o ś ć / r e i w / e t k o / s z a p
+    letters: letters('nośćreiwetkoszap'),
+    words: ['pokaz', 'setka', 'pakiet', 'resztka', 'wierność'],
+  },
+  {
+    id: 22,
+    // 3×3: k w o / a a t / t r s
+    letters: letters('kwoaattrs'),
+    words: ['kwota', 'start', 'towar', 'warta', 'stawka'],
+  },
+  {
+    id: 23,
+    // 4×3: d a m g / k t o r / a r s z
+    letters: letters('damgktorarsz'),
+    words: ['aktor', 'grosz', 'karta', 'matka', 'gromadka'],
+  },
+  {
+    id: 24,
+    // 4×4: p o k o / i a o w / t p r y / r a a b
+    letters: letters('pokoiaowtpryraab'),
+    words: ['kopia', 'wyrok', 'partia', 'pokora', 'barokowy'],
+  },
+  {
+    id: 25,
+    // 3×3: a z s / k o a / u p k
+    letters: letters('azskoaupk'),
+    words: ['kasza', 'kupka', 'pokaz', 'zakup', 'szopka'],
+  },
+  {
+    id: 26,
+    // 4×3: i l k a / k a z s / y w t e
+    letters: letters('ilkakazsywte'),
+    words: ['kasza', 'walka', 'wykaz', 'szalik', 'kilkaset'],
+  },
+  {
+    id: 27,
+    // 4×4: o b z d / ó i i o / r a d l / ć ś o n
+    letters: letters('obzdóiioradlćśon'),
+    words: ['obiad', 'radio', 'zbiór', 'radość', 'zdolność'],
+  },
+  {
+    id: 28,
+    // 3×3: t e m / k t a / a r l
+    letters: letters('temktaarl'),
+    words: ['karta', 'matka', 'metal', 'temat', 'trakt'],
+  },
+  {
+    id: 29,
+    // 4×3: w d o w / w o s y / a z a r
+    letters: letters('wdowwosyazar'),
+    words: ['wdowa', 'wyraz', 'zarys', 'rasowy', 'zawodowy'],
+  },
+  {
+    id: 30,
+    // 4×4: y j n y / c i l a / a s u m / r t a p
+    letters: letters('yjnycilaasumrtap'),
+    words: ['lampa', 'lista', 'silny', 'ulica', 'lustracyjny'],
+  },
+];
+
+/** Liczba liter (kafelków) na kolejnych poziomach rozdziału 4: (9, 12, 16) × 10. */
+export const NEXT_CHAPTER_EXPECTED_LETTER_COUNTS: readonly number[] = [9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16];
+
+/** Liczba haseł na kolejnych poziomach rozdziału 4. */
+export const NEXT_CHAPTER_EXPECTED_WORD_COUNTS: readonly number[] = [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5];
+
+/** Wymiary plansz rozdziału 4: 3×3 (9), 4×3 (12), 4×4 (16). */
+export const NEXT_CHAPTER_BOARD_DIMENSIONS: readonly { columns: number; rows: number }[] = [
+  { columns: 3, rows: 3 },
+  { columns: 4, rows: 3 },
+  { columns: 4, rows: 4 },
+];
+
+export const NEXT_CHAPTER_LEVELS: LevelDefinition[] = RAW_NEXT_CHAPTER_LEVELS.map((raw) => buildLevel(raw));

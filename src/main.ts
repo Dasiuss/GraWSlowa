@@ -15,14 +15,18 @@ import {
   HARD_MODE_START_INDEX,
   HARD_MODE_START_LEVEL,
   LEVELS,
+  NEXT_CHAPTER_LEVELS,
   VERY_HARD_LEVELS,
 } from './game/levels';
 import {
+  loadNextChapterProgress,
   loadProgress,
   loadSettings,
   loadVeryHardProgress,
+  resetNextChapterProgress,
   resetProgress,
   resetVeryHardProgress,
+  saveNextChapterProgress,
   saveProgress,
   saveSettings,
   saveVeryHardProgress,
@@ -80,10 +84,11 @@ const btnSettingsClose = byId<HTMLButtonElement>('btn-settings-close');
 const settingsView = byId('settings-view');
 const resetView = byId('reset-view');
 const toggleSound = byId<HTMLButtonElement>('toggle-sound');
-const difficultyNormalBtn = byId<HTMLButtonElement>('difficulty-normal');
-const difficultyHardBtn = byId<HTMLButtonElement>('difficulty-hard');
-const difficultyVeryHardBtn = byId<HTMLButtonElement>('difficulty-very-hard');
-const difficultyHintEl = byId('difficulty-hint');
+const chapterNormalBtn = byId<HTMLButtonElement>('chapter-normal');
+const chapterHardBtn = byId<HTMLButtonElement>('chapter-hard');
+const chapterVeryHardBtn = byId<HTMLButtonElement>('chapter-very-hard');
+const chapterNextBtn = byId<HTMLButtonElement>('chapter-next');
+const chapterHintEl = byId('chapter-hint');
 const btnAskReset = byId<HTMLButtonElement>('btn-ask-reset');
 const btnResetCancel = byId<HTMLButtonElement>('btn-reset-cancel');
 const btnResetConfirm = byId<HTMLButtonElement>('btn-reset-confirm');
@@ -110,17 +115,44 @@ const sound = new SoundEngine();
 let settings: Settings = loadSettings();
 sound.enabled = settings.sound;
 
+const CHAPTER_META: Record<Difficulty, { number: number; name: string; hint: string }> = {
+  normal: {
+    number: 1,
+    name: 'Normalny',
+    hint: `Cała gra od poziomu 1 — wszystkie ${LEVELS.length} poziomów.`,
+  },
+  hard: {
+    number: 2,
+    name: 'Trudny',
+    hint: `Od razu poziom ${HARD_MODE_START_LEVEL} — same plansze 12-literowe (poziomy ${HARD_MODE_START_LEVEL}–${LEVELS.length}).`,
+  },
+  'very-hard': {
+    number: 3,
+    name: 'Bardzo trudny',
+    hint: 'Rozdział 3 — Bardzo trudny: 30 poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
+  },
+  next: {
+    number: 4,
+    name: 'Kolejne 30 poziomów',
+    hint: 'Rozdział 4 — Kolejne 30 poziomów: 30 nowych poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
+  },
+};
+
 function activeLevels() {
-  return settings.difficulty === 'very-hard' ? VERY_HARD_LEVELS : LEVELS;
+  if (settings.difficulty === 'very-hard') return VERY_HARD_LEVELS;
+  if (settings.difficulty === 'next') return NEXT_CHAPTER_LEVELS;
+  return LEVELS;
 }
 
 const loadedProgress = loadProgress(LEVELS.length);
 const loadedVeryHardProgress = loadVeryHardProgress(VERY_HARD_LEVELS.length);
+const loadedNextChapterProgress = loadNextChapterProgress(NEXT_CHAPTER_LEVELS.length);
 let normalResumeIndex: number | null = loadedProgress.normalResumeIndex ?? null;
 let normalHardLevelIndex = loadedProgress.levelIndex;
 let veryHardLevelIndex = loadedVeryHardProgress.levelIndex;
+let nextChapterLevelIndex = loadedNextChapterProgress.levelIndex;
 if (settings.difficulty === 'hard') {
-  // Tryb trudny zawsze zaczyna się w sekcji samych plansz 12-kafelkowych (poziom 20).
+  // Rozdział „Trudny” zawsze zaczyna się w sekcji samych plansz 12-kafelkowych (poziom 20).
   normalHardLevelIndex = Math.min(
     LEVELS.length - 1,
     Math.max(normalHardLevelIndex, HARD_MODE_START_INDEX),
@@ -129,7 +161,11 @@ if (settings.difficulty === 'hard') {
   normalResumeIndex = null;
 }
 let levelIndex =
-  settings.difficulty === 'very-hard' ? veryHardLevelIndex : normalHardLevelIndex;
+  settings.difficulty === 'very-hard'
+    ? veryHardLevelIndex
+    : settings.difficulty === 'next'
+      ? nextChapterLevelIndex
+      : normalHardLevelIndex;
 let game: GameState = createGameState(activeLevels()[levelIndex]);
 let phase: Phase = 'playing';
 let hintsUsed = 0;
@@ -165,11 +201,16 @@ function showToast(message: string, tone: ToastTone = 'info'): void {
   }, 1600);
 }
 
-/** Zapisuje bieżący postęp (w trybie trudnym pamięta też poziom powrotu do trybu normalnego). */
+/** Zapisuje bieżący postęp (w rozdziale „Trudny” pamięta też poziom powrotu do rozdziału 1). */
 function saveCurrentProgress(nextLevelIndex: number): void {
   if (settings.difficulty === 'very-hard') {
     veryHardLevelIndex = nextLevelIndex;
     saveVeryHardProgress({ levelIndex: nextLevelIndex });
+    return;
+  }
+  if (settings.difficulty === 'next') {
+    nextChapterLevelIndex = nextLevelIndex;
+    saveNextChapterProgress({ levelIndex: nextLevelIndex });
     return;
   }
   normalHardLevelIndex = nextLevelIndex;
@@ -620,7 +661,7 @@ function handleLevelComplete(): void {
   phase = isFinal ? 'final' : 'complete';
   updateControls();
 
-  // Zapisujemy od razu następny poziom (a w trybie trudnym także poziom powrotu do normalnego).
+  // Zapisujemy od razu następny poziom (w rozdziale trudnym także poziom powrotu do normalnego).
   saveCurrentProgress(isFinal ? levelIndex : levelIndex + 1);
 
   const finishedLevel = levelIndex;
@@ -685,24 +726,31 @@ function showResult(): void {
   if (isFinal) {
     const hard = settings.difficulty === 'hard';
     const veryHard = settings.difficulty === 'very-hard';
+    const nextChapter = settings.difficulty === 'next';
     const scope = veryHard
       ? VERY_HARD_LEVELS
-      : hard
-        ? LEVELS.slice(HARD_MODE_START_INDEX)
-        : LEVELS;
+      : nextChapter
+        ? NEXT_CHAPTER_LEVELS
+        : hard
+          ? LEVELS.slice(HARD_MODE_START_INDEX)
+          : LEVELS;
     const totalWords = scope.reduce((sum, level) => sum + level.words.length, 0);
     resultArt.innerHTML = TROPHY_SVG;
     resultKicker.textContent = veryHard
-      ? 'Ekran końcowy — tryb bardzo trudny'
-      : hard
-        ? 'Ekran końcowy — tryb trudny'
-        : 'Ekran końcowy';
+      ? 'Ekran końcowy — rozdział 3 (Bardzo trudny)'
+      : nextChapter
+        ? 'Ekran końcowy — rozdział 4 (Kolejne 30 poziomów)'
+        : hard
+          ? 'Ekran końcowy — rozdział 2 (Trudny)'
+          : 'Ekran końcowy';
     resultTitle.textContent = 'Mistrz słowa!';
     resultText.textContent = veryHard
-      ? `Ukończyłeś wszystkie ${VERY_HARD_LEVELS.length} poziomów trybu bardzo trudnego — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
-      : hard
-        ? `Ukończyłeś wszystkie poziomy trybu trudnego (${HARD_MODE_START_LEVEL}–${LEVELS.length}) — same plansze 12-literowe. Świetna robota!`
-        : `Ukończyłeś wszystkie ${LEVELS.length} poziomów „Gry w Słowa”. Świetna robota!`;
+      ? `Ukończyłeś wszystkie ${VERY_HARD_LEVELS.length} poziomów rozdziału 3 (Bardzo trudny) — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
+      : nextChapter
+        ? `Ukończyłeś wszystkie ${NEXT_CHAPTER_LEVELS.length} poziomów rozdziału 4 (Kolejne 30 poziomów) — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
+        : hard
+          ? `Ukończyłeś wszystkie poziomy rozdziału 2 (Trudny, ${HARD_MODE_START_LEVEL}–${LEVELS.length}) — same plansze 12-literowe. Świetna robota!`
+          : `Ukończyłeś wszystkie ${LEVELS.length} poziomów „Gry w Słowa”. Świetna robota!`;
     resultStats.replaceChildren(
       statChip(formatLevelCount(scope.length)),
       statChip(formatWordCount(totalWords)),
@@ -769,17 +817,20 @@ function closeModal(): void {
 function showSettingsView(): void {
   settingsView.hidden = false;
   resetView.hidden = true;
-  syncDifficultyControl();
+  syncChapterControl();
 }
 
 function showResetConfirm(): void {
   settingsView.hidden = true;
   resetView.hidden = false;
-  if (settings.difficulty === 'very-hard') {
+  if (settings.difficulty === 'next') {
     resetTextEl.textContent =
-      'Wrócisz do poziomu 1 (początek trybu bardzo trudnego) i utracisz aktualne postępy w tym trybie. Ustawienie dźwięków i wybrany tryb zostaną zachowane.';
+      'Wrócisz do poziomu 1 (początek rozdziału 4 — Kolejne 30 poziomów) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
+  } else if (settings.difficulty === 'very-hard') {
+    resetTextEl.textContent =
+      'Wrócisz do poziomu 1 (początek rozdziału 3 — Bardzo trudny) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
   } else if (settings.difficulty === 'hard') {
-    resetTextEl.textContent = `Wrócisz do poziomu ${HARD_MODE_START_LEVEL} (początek trybu trudnego) i utracisz aktualne postępy. Ustawienie dźwięków i wybrany tryb zostaną zachowane.`;
+    resetTextEl.textContent = `Wrócisz do poziomu ${HARD_MODE_START_LEVEL} (początek rozdziału 2 — Trudny) i utracisz aktualne postępy. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.`;
   } else {
     resetTextEl.textContent =
       'Wrócisz do poziomu 1 i utracisz aktualne postępy. Ustawienie dźwięków zostanie zachowane.';
@@ -787,43 +838,41 @@ function showResetConfirm(): void {
   btnResetCancel.focus({ preventScroll: true });
 }
 
-function syncDifficultyControl(): void {
+function syncChapterControl(): void {
   const mode = settings.difficulty;
-  difficultyNormalBtn.setAttribute('aria-checked', String(mode === 'normal'));
-  difficultyHardBtn.setAttribute('aria-checked', String(mode === 'hard'));
-  difficultyVeryHardBtn.setAttribute('aria-checked', String(mode === 'very-hard'));
-  difficultyHintEl.textContent =
-    mode === 'very-hard'
-      ? 'Tryb bardzo trudny: 30 poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.'
-      : mode === 'hard'
-        ? `Od razu poziom ${HARD_MODE_START_LEVEL} — same plansze 12-literowe (poziomy ${HARD_MODE_START_LEVEL}–${LEVELS.length}).`
-        : `Cała gra od poziomu 1 — wszystkie ${LEVELS.length} poziomów.`;
+  chapterNormalBtn.setAttribute('aria-checked', String(mode === 'normal'));
+  chapterHardBtn.setAttribute('aria-checked', String(mode === 'hard'));
+  chapterVeryHardBtn.setAttribute('aria-checked', String(mode === 'very-hard'));
+  chapterNextBtn.setAttribute('aria-checked', String(mode === 'next'));
+  chapterHintEl.textContent = CHAPTER_META[mode].hint;
 }
 
 /**
- * Przełącza tryb trudności:
+ * Przełącza rozdział:
+ *  - „Normalny” wraca na poziom, na którym gracz skończył rozdział 1 (albo na poziom 1),
  *  - „Trudny” przenosi od razu do poziomu 20 (początek sekcji samych plansz 12-literowych),
  *  - „Bardzo trudny” ma własny, niezależny postęp (30 poziomów 9/12/16 liter),
- *  - „Normalny” wraca na poziom, na którym gracz skończył tryb normalny (albo na poziom 1).
+ *  - „Kolejne 30 poziomów” to nowy rozdział z własnym, niezależnym postępem.
  */
-function applyDifficulty(next: Difficulty): void {
+function applyChapter(next: Difficulty): void {
   if (next === settings.difficulty) return;
   sound.unlock();
   sound.play('click');
   const previous = settings.difficulty;
+  const meta = CHAPTER_META[next];
 
-  if (next === 'very-hard') {
-    settings = { ...settings, difficulty: 'very-hard' };
+  if (next === 'very-hard' || next === 'next') {
+    settings = { ...settings, difficulty: next };
     saveSettings(settings);
-    const target = veryHardLevelIndex;
+    const target = next === 'next' ? nextChapterLevelIndex : veryHardLevelIndex;
     closeModal();
     startLevel(target);
-    showToast(`Tryb bardzo trudny: poziom ${target + 1} — plansze 9, 12 i 16 liter`, 'info');
+    showToast(`Rozdział ${meta.number}: poziom ${target + 1} — plansze 9, 12 i 16 liter`, 'info');
     return;
   }
 
   if (next === 'hard') {
-    if (previous === 'very-hard') {
+    if (previous === 'very-hard' || previous === 'next') {
       if (normalResumeIndex === null) normalResumeIndex = normalHardLevelIndex;
       settings = { ...settings, difficulty: 'hard' };
       saveSettings(settings);
@@ -834,7 +883,7 @@ function applyDifficulty(next: Difficulty): void {
       saveCurrentProgress(target);
       closeModal();
       startLevel(target);
-      showToast(`Tryb trudny: poziom ${target + 1} — same plansze 12-literowe`, 'info');
+      showToast(`Rozdział 2: poziom ${target + 1} — same plansze 12-literowe`, 'info');
       return;
     }
     normalResumeIndex = levelIndex;
@@ -845,28 +894,29 @@ function applyDifficulty(next: Difficulty): void {
     saveCurrentProgress(target);
     closeModal();
     startLevel(target);
-    showToast(`Tryb trudny: poziom ${target + 1} — same plansze 12-literowe`, 'info');
-  } else {
-    if (previous === 'very-hard') {
-      const target = normalResumeIndex ?? normalHardLevelIndex;
-      normalResumeIndex = null;
-      settings = { ...settings, difficulty: 'normal' };
-      saveSettings(settings);
-      saveProgress({ levelIndex: target });
-      closeModal();
-      startLevel(target);
-      showToast(`Tryb normalny: powrót do poziomu ${target + 1}`, 'info');
-      return;
-    }
-    const target = normalResumeIndex ?? 0;
+    showToast(`Rozdział 2: poziom ${target + 1} — same plansze 12-literowe`, 'info');
+    return;
+  }
+
+  if (previous === 'very-hard' || previous === 'next') {
+    const target = normalResumeIndex ?? normalHardLevelIndex;
     normalResumeIndex = null;
     settings = { ...settings, difficulty: 'normal' };
     saveSettings(settings);
     saveProgress({ levelIndex: target });
     closeModal();
     startLevel(target);
-    showToast(`Tryb normalny: powrót do poziomu ${target + 1}`, 'info');
+    showToast(`Rozdział 1: powrót do poziomu ${target + 1}`, 'info');
+    return;
   }
+  const target = normalResumeIndex ?? 0;
+  normalResumeIndex = null;
+  settings = { ...settings, difficulty: 'normal' };
+  saveSettings(settings);
+  saveProgress({ levelIndex: target });
+  closeModal();
+  startLevel(target);
+  showToast(`Rozdział 1: powrót do poziomu ${target + 1}`, 'info');
 }
 
 function syncSoundToggle(): void {
@@ -897,6 +947,7 @@ function startLevel(index: number): void {
   const levels = activeLevels();
   levelIndex = Math.max(0, Math.min(levels.length - 1, Math.trunc(index)));
   if (settings.difficulty === 'very-hard') veryHardLevelIndex = levelIndex;
+  else if (settings.difficulty === 'next') nextChapterLevelIndex = levelIndex;
   else normalHardLevelIndex = levelIndex;
   game = createGameState(levels[levelIndex]);
   phase = 'playing';
@@ -954,9 +1005,10 @@ function bindEvents(): void {
     sound.play('click');
   });
 
-  difficultyNormalBtn.addEventListener('click', () => applyDifficulty('normal'));
-  difficultyHardBtn.addEventListener('click', () => applyDifficulty('hard'));
-  difficultyVeryHardBtn.addEventListener('click', () => applyDifficulty('very-hard'));
+  chapterNormalBtn.addEventListener('click', () => applyChapter('normal'));
+  chapterHardBtn.addEventListener('click', () => applyChapter('hard'));
+  chapterVeryHardBtn.addEventListener('click', () => applyChapter('very-hard'));
+  chapterNextBtn.addEventListener('click', () => applyChapter('next'));
 
   btnAskReset.addEventListener('click', () => {
     sound.play('click');
@@ -968,6 +1020,16 @@ function bindEvents(): void {
     btnAskReset.focus({ preventScroll: true });
   });
   btnResetConfirm.addEventListener('click', () => {
+    if (settings.difficulty === 'next') {
+      nextChapterLevelIndex = 0;
+      resetNextChapterProgress();
+      closeModal();
+      startLevel(0);
+      sound.unlock();
+      sound.play('click');
+      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 4).', 'info');
+      return;
+    }
     if (settings.difficulty === 'very-hard') {
       veryHardLevelIndex = 0;
       resetVeryHardProgress();
@@ -975,10 +1037,7 @@ function bindEvents(): void {
       startLevel(0);
       sound.unlock();
       sound.play('click');
-      showToast(
-        'Postęp zresetowany. Zaczynasz od poziomu 1 (tryb bardzo trudny).',
-        'info',
-      );
+      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 3).', 'info');
       return;
     }
     normalResumeIndex = null;
@@ -995,7 +1054,7 @@ function bindEvents(): void {
     sound.play('click');
     showToast(
       hard
-        ? `Postęp zresetowany. Zaczynasz od poziomu ${target + 1} (tryb trudny).`
+        ? `Postęp zresetowany. Zaczynasz od poziomu ${target + 1} (rozdział 2).`
         : 'Postęp zresetowany. Zaczynasz od poziomu 1.',
       'info',
     );
@@ -1010,10 +1069,16 @@ function bindEvents(): void {
       startLevel(next);
     } else if (phase === 'final') {
       const veryHard = settings.difficulty === 'very-hard';
+      const nextChapter = settings.difficulty === 'next';
       const hard = settings.difficulty === 'hard';
       if (veryHard) {
         veryHardLevelIndex = 0;
         resetVeryHardProgress();
+        closeModal();
+        startLevel(0);
+      } else if (nextChapter) {
+        nextChapterLevelIndex = 0;
+        resetNextChapterProgress();
         closeModal();
         startLevel(0);
       } else {

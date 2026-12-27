@@ -176,42 +176,59 @@
             </button>
           </div>
           <div class="setting-block">
-            <span class="setting-row__title" id="difficulty-label">Poziom trudności</span>
+            <span class="setting-row__title" id="chapters-label">Rozdziały</span>
             <div
-              class="segmented"
-              id="difficulty-group"
+              class="chapter-list"
+              id="chapter-list"
               role="radiogroup"
-              aria-labelledby="difficulty-label"
+              aria-labelledby="chapters-label"
             >
               <button
-                class="segmented__btn"
-                id="difficulty-normal"
+                class="chapter-item"
+                id="chapter-normal"
                 type="button"
                 role="radio"
                 aria-checked="true"
               >
-                Normalny
+                <span class="chapter-item__kicker">Rozdział 1</span>
+                <span class="chapter-item__title">Normalny</span>
+                <span class="chapter-item__desc">30 poziomów · słowa 3–12 liter</span>
               </button>
               <button
-                class="segmented__btn"
-                id="difficulty-hard"
+                class="chapter-item"
+                id="chapter-hard"
                 type="button"
                 role="radio"
                 aria-checked="false"
               >
-                Trudny
+                <span class="chapter-item__kicker">Rozdział 2</span>
+                <span class="chapter-item__title">Trudny</span>
+                <span class="chapter-item__desc">11 poziomów (20–30) · same plansze 12-literowe</span>
               </button>
               <button
-                class="segmented__btn"
-                id="difficulty-very-hard"
+                class="chapter-item"
+                id="chapter-very-hard"
                 type="button"
                 role="radio"
                 aria-checked="false"
               >
-                Bardzo trudny
+                <span class="chapter-item__kicker">Rozdział 3</span>
+                <span class="chapter-item__title">Bardzo trudny</span>
+                <span class="chapter-item__desc">30 poziomów · plansze 9/12/16 liter · słowa 5–16 liter</span>
+              </button>
+              <button
+                class="chapter-item"
+                id="chapter-next"
+                type="button"
+                role="radio"
+                aria-checked="false"
+              >
+                <span class="chapter-item__kicker">Rozdział 4</span>
+                <span class="chapter-item__title">Kolejne 30 poziomów</span>
+                <span class="chapter-item__desc">30 nowych poziomów · plansze 9/12/16 liter · słowa 5–16 liter</span>
               </button>
             </div>
-            <p class="setting-hint" id="difficulty-hint">
+            <p class="setting-hint" id="chapter-hint">
               Cała gra od poziomu 1 — wszystkie 30 poziomów.
             </p>
           </div>

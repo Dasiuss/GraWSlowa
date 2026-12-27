@@ -1,7 +1,7 @@
-// Generator i weryfikator poziomów trybu „Bardzo trudny”.
+// Generator i weryfikator poziomów rozdziałów z długimi hasłami („Bardzo trudny” i „Kolejne 30 poziomów”).
 //
 // Uruchomienie:
-//   node scripts/generate-very-hard.mjs --verify     # sprawdza scripts/very-hard-level-data.json
+//   node scripts/generate-very-hard.mjs --verify     # sprawdza scripts/very-hard-level-data.json i scripts/next-chapter-level-data.json
 //   node scripts/generate-very-hard.mjs --generate   # szuka nowych plansz i zapisuje very-hard-generated.json
 //
 // Słownik zaakceptowanych słów (5–16 liter, podstawowe formy) leży w scripts/very-hard-words.txt.
@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const DICT_URL = new URL('./very-hard-words.txt', import.meta.url);
 const DATA_URL = new URL('./very-hard-level-data.json', import.meta.url);
+const NEXT_DATA_URL = new URL('./next-chapter-level-data.json', import.meta.url);
 const OUT_URL = new URL('./very-hard-generated.json', import.meta.url);
 
 const ALPHABET = [...'aąbcćdeęfghijklłmnńoóprsśtuwyzźż'];
@@ -190,8 +191,8 @@ function validateLevel(level, index) {
   return errors;
 }
 
-function verify() {
-  const levels = JSON.parse(readFileSync(DATA_URL, 'utf8'));
+function verifyDataFile(url, label) {
+  const levels = JSON.parse(readFileSync(url, 'utf8'));
   let failures = 0;
   const totalWords = levels.reduce((sum, level) => sum + level.words.length, 0);
   const sizeCounts = { 9: 0, 12: 0, 16: 0 };
@@ -201,22 +202,30 @@ function verify() {
     const errors = validateLevel(level, i);
     if (errors.length) {
       failures += 1;
-      console.error(`L${level.id}: ${errors.join('; ')}`);
+      console.error(`${label} L${level.id}: ${errors.join('; ')}`);
     }
   }
   if (levels.length !== 30) {
     failures += 1;
-    console.error(`Oczekiwano 30 poziomów, jest ${levels.length}`);
+    console.error(`${label}: oczekiwano 30 poziomów, jest ${levels.length}`);
   }
   for (const size of [9, 12, 16]) {
     if (sizeCounts[size] !== 10) {
       failures += 1;
-      console.error(`Oczekiwano 10 plansz ${size}-literowych, jest ${sizeCounts[size]}`);
+      console.error(`${label}: oczekiwano 10 plansz ${size}-literowych, jest ${sizeCounts[size]}`);
     }
   }
   console.log(
-    `Weryfikacja: ${levels.length} poziomów, ${totalWords} haseł, rozkład 9/12/16 = ${sizeCounts[9]}/${sizeCounts[12]}/${sizeCounts[16]}, błędów: ${failures}`,
+    `${label}: ${levels.length} poziomów, ${totalWords} haseł, rozkład 9/12/16 = ${sizeCounts[9]}/${sizeCounts[12]}/${sizeCounts[16]}, błędów: ${failures}`,
   );
+  return failures;
+}
+
+function verify() {
+  const failures =
+    verifyDataFile(DATA_URL, 'Bardzo trudny') +
+    verifyDataFile(NEXT_DATA_URL, 'Kolejne 30 poziomów');
+  console.log(`Weryfikacja łącznie: błędów ${failures}`);
   if (failures) process.exitCode = 1;
 }
 
