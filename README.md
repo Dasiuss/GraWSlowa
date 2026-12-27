@@ -1,12 +1,12 @@
 # Gra w Słowa
 
-Polskojęzyczna gra słowna jako **instalowalna PWA** (mobile-first, iPhone/Android). Łącz sąsiadujące litery na planszy, odgaduj hasła i przechodź kolejne poziomy. Gra ma cztery rozdziały: **Normalny** (30 poziomów), **Trudny** (skrót do poziomów 20–30), **Bardzo trudny** (30 poziomów) oraz **Kolejne 30 poziomów** (nowy rozdział z 30 poziomami). Gra działa w pełni **offline** po pierwszym wczytaniu, a postęp zapisuje się na urządzeniu (`localStorage`).
+Polskojęzyczna gra słowna jako **instalowalna PWA** (mobile-first, iPhone/Android). Łącz sąsiadujące litery na planszy, odgaduj hasła i przechodź kolejne poziomy. Gra ma pięć rozdziałów: **Normalny** (30 poziomów), **Trudny** (skrót do poziomów 20–30), **Bardzo trudny** (30 poziomów), **Kolejne 30 poziomów** (30 poziomów) oraz **Następne 30 poziomów** (kolejny rozdział z 30 poziomami). Gra działa w pełni **offline** po pierwszym wczytaniu, a postęp zapisuje się na urządzeniu (`localStorage`).
 
 Strona: <https://dasiuss.github.io/GraWSlowa/>
 
 ## Zasady gry
 
-- Plansza ma **3 kolumny** dla 6 i 9 liter (6 liter = 3×2, 9 liter = 3×3), dla 12 liter — **4 kolumny × 3 wiersze** (4×3), a dla 16 liter — **4 kolumny × 4 wiersze** (4×4, rozdziały „Bardzo trudny” i „Kolejne 30 poziomów”).
+- Plansza ma **3 kolumny** dla 6 i 9 liter (6 liter = 3×2, 9 liter = 3×3), dla 12 liter — **4 kolumny × 3 wiersze** (4×3), a dla 16 liter — **4 kolumny × 4 wiersze** (4×4, rozdziały „Bardzo trudny”, „Kolejne 30 poziomów” i „Następne 30 poziomów”).
 - Słowo układasz, **przeciągając palcem** (lub myszą) po kafelkach sąsiadujących **tylko bokiem** — 4 kierunki, bez przekątnych. Każdy kafelek może być użyty w słowie najwyżej raz. Puszczenie zatwierdza słowo; minimum to 3 litery.
 - Powrót na poprzedni kafelek cofa ostatnią literę; przypadkowe muśnięcie wcześniejszego kafelka jest ignorowane.
 - **Błędne słowo** (spoza listy poziomu): delikatny czerwony sygnał i lekkie bujnięcie kafelków (maks. 2 px, 1°), neutralny komunikat **„Nie tego słowa szukaliśmy”** (pojawia się przy przycisku podpowiedzi, nie zasłaniając kafelków) i wyczyszczenie ścieżki — bez żadnej dodatkowej kary.
@@ -14,12 +14,13 @@ Strona: <https://dasiuss.github.io/GraWSlowa/>
 - Pola haseł są **pogrupowane rosnąco wg długości** i ułożone **jedno pod drugim**. Puste pole to wyłącznie **placeholdery — tyle pustych kratek, ile liter ma hasło** (bez napisów), a **wszystkie kratki mają jednakową wielkość**, również 12-literowe. Na bardzo niskich ekranach (np. 320×480), gdy w jednej kolumnie plansza byłaby zbyt mała, pola przechodzą na **2 równe kolumny wyrównane jak w tabelce** (hasła 7-literowe i dłuższe zajmują całą szerokość).
 - **Podpowiedź** jest **nielimitowana**: każde kliknięcie odsłania kolejną literę pierwszego nieodgadniętego hasła (najkrótsze po kolei, a w obrębie długości — w kolejności pól). Odsłonięcie ostatniej litery **automatycznie zalicza hasło** (liczniki spadają, zera znikają). Jeśli gracz odgadnie hasło wcześniej, podpowiedź przechodzi do następnego.
 - Poziomy są **liniowe** (brak wyboru poziomów). Po zamknięciu/odświeżeniu gra wraca do bieżącego poziomu (poziom zaczyna się od nowa). Poziomy 1–29 kończą się ekranem gratulacji z przyciskiem **„Dalej”**, poziom 30 — ekranem końcowym z przyciskiem **„Zagraj od nowa”**.
-- **Ustawienia**: lista rozdziałów (Rozdział 1–4), wyciszenie dźwięków (syntezowanych w WebAudio, bez plików audio) oraz reset postępu z potwierdzeniem.
+- **Ustawienia**: lista rozdziałów (Rozdział 1–5), wyciszenie dźwięków (syntezowanych w WebAudio, bez plików audio) oraz reset postępu z potwierdzeniem.
 - **Rozdziały**:
   - **Rozdział 1 — Normalny** — cała gra od poziomu 1 (30 poziomów, 202 hasła),
   - **Rozdział 2 — Trudny** — przenosi od razu do **poziomu 20**, gdzie zaczynają się wyłącznie plansze 12-kafelkowe (poziomy 20–30, 11 poziomów, 76 haseł). Po ukończeniu całości „Zagraj od nowa” zaczyna ponownie od poziomu 20. Powrót z rozdziału trudnego na normalny przywraca poziom, na którym gracz skończył rozdział normalny. Reset postępu w rozdziale trudnym wraca do poziomu 20 (i czyści zapamiętany poziom powrotu).
   - **Rozdział 3 — Bardzo trudny** — 30 poziomów z własną numeracją 1–30, planszami naprzemiennie **9, 12, 16** liter (10 każdego rozmiaru, wymiary 3×3, 4×3, 4×4) i hasłami **5–16 liter** (minimum 5 liter). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-very-hard:v1`), startuje od swojego poziomu 1, ma osobny reset i własne ekrany gratulacji/końca (30 poziomów, 151 haseł).
-  - **Rozdział 4 — Kolejne 30 poziomów** — nowe 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 150 haseł). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-next-chapter:v1`), osobną listę w ustawieniach, własny reset i własny ekran końcowy. Przełączanie rozdziałów nie nadpisuje postępów pozostałych rozdziałów.
+  - **Rozdział 4 — Kolejne 30 poziomów** — nowe 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 150 haseł). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-next-chapter:v1`), osobną listę w ustawieniach, własny reset i własny ekran końcowy.
+  - **Rozdział 5 — Następne 30 poziomów** — kolejne 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 152 hasła). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-fifth-chapter:v1`), własny reset i własny ekran końcowy. Przełączanie rozdziałów nie nadpisuje postępów pozostałych rozdziałów.
 
 ## Poziomy (30)
 
@@ -69,11 +70,11 @@ Kolejność plansz: **2× 6 liter** (samouczek), **8× 9 liter**, potem przeplat
 
 Silnik i interfejs obsługują pełny polski alfabet (32 litery, w tym `ą ć ę ł ń ó ś ź ż`) — wszystkie znaki diakrytyczne występują w hasłach, a wielkie litery są poprawnie zamieniane również dla znaków diakrytycznych.
 
-## Rozdziały z długimi hasłami: Bardzo trudny i Kolejne 30 poziomów
+## Rozdziały z długimi hasłami: Bardzo trudny, Kolejne 30 poziomów i Następne 30 poziomów
 
-Rozdziały 3 i 4 są w osobnych eksportach (`RAW_VERY_HARD_LEVELS` / `VERY_HARD_LEVELS` oraz `RAW_NEXT_CHAPTER_LEVELS` / `NEXT_CHAPTER_LEVELS`) i nie mieszają się z danymi rozdziałów Normalny i Trudny. Kolejność plansz w obu to cykl **9, 12, 16** powtórzony 10 razy: L1=9, L2=12, L3=16, …, L28=9, L29=12, L30=16. Rozdział 3 (Bardzo trudny) ma **151 haseł** (139 unikalnych), a rozdział 4 (Kolejne 30 poziomów) **150 haseł** (131 unikalnych — duplikaty między poziomami są dozwolone); wszystkie mieszczą się w zakresie **5–16 liter** (w danych 5–11).
+Rozdziały 3, 4 i 5 są w osobnych eksportach (`RAW_VERY_HARD_LEVELS` / `VERY_HARD_LEVELS`, `RAW_NEXT_CHAPTER_LEVELS` / `NEXT_CHAPTER_LEVELS` oraz `RAW_FIFTH_CHAPTER_LEVELS` / `FIFTH_CHAPTER_LEVELS`) i nie mieszają się z danymi rozdziałów Normalny i Trudny. Kolejność plansz w każdym z nich to cykl **9, 12, 16** powtórzony 10 razy: L1=9, L2=12, L3=16, …, L28=9, L29=12, L30=16. Rozdział 3 (Bardzo trudny) ma **151 haseł** (139 unikalnych), rozdział 4 (Kolejne 30 poziomów) **150 haseł** (131 unikalnych), a rozdział 5 (Następne 30 poziomów) **152 hasła** (128 unikalnych — duplikaty między poziomami są dozwolone); wszystkie mieszczą się w zakresie **5–16 liter** (w danych 5–14).
 
-Zasady doboru i walidacji danych obu rozdziałów (sprawdzane testami i generatorem):
+Zasady doboru i walidacji danych tych rozdziałów (sprawdzane testami i generatorem):
 
 - każde hasło ma **dokładnie jedną** prostą ścieżkę ortogonalną na planszy (4 kierunki, bez przekątnych i powtórzeń kafelków),
 - **każdy kafelek jest użyty co najmniej raz**, a liczniki wynikają wprost z użyć w ścieżkach; suma liczników = suma długości haseł,
@@ -154,7 +155,45 @@ Nowy rozdział ma własny, niezależny postęp (`gra-w-slowa:progress-next-chapt
 | 29 | 4×3 | 12 | 5 | wdowa, wyraz, zarys, rasowy, zawodowy |
 | 30 | 4×4 | 16 | 5 | lampa, lista, silny, ulica, lustracyjny |
 
-Dla planszy 4×4 (16 kafelków) i długich pól odpowiedzi (w danych rozdziałów do 11 liter, a układ obsługuje hasła do 16 liter) dostosowano układ: plansza ma 4 kolumny × 4 rzędy, a kratki najdłuższych haseł skalują się, żeby zmieścić się nawet na ekranie 320 px. Pola odpowiedzi mogą przewijać się w pionie na niskich ekranach, bez poziomego przewijania.
+
+### Rozdział 5 — Następne 30 poziomów
+
+Nowy rozdział ma własny, niezależny postęp (`gra-w-slowa:progress-fifth-chapter:v1`), startuje od poziomu 1 i ma osobny reset oraz ekran końcowy. Plansze i hasła spełniają te same reguły różnorodności co rozdziały 3 i 4.
+
+| Poziom | Plansza | Kafelki | Haseł | Hasła |
+| ------ | ------- | ------- | ----- | ----- |
+| 1 | 3×3 | 9 | 5 | aktor, kadra, krowa, marka, towar |
+| 2 | 4×3 | 12 | 5 | arena, basen, nerwy, okres, bankowy |
+| 3 | 4×4 | 16 | 5 | dobra, niebo, powód, pranie, prawdopodobnie |
+| 4 | 3×3 | 9 | 5 | arena, krzak, nakaz, ranek, kanarek |
+| 5 | 4×3 | 12 | 5 | danie, dieta, nazwa, wzrok, adwokat |
+| 6 | 4×4 | 16 | 5 | dziać, podać, twarz, depozyt, odeprzeć |
+| 7 | 3×3 | 9 | 5 | brawo, krowa, torba, towar, walka |
+| 8 | 4×3 | 12 | 5 | banda, modny, organ, badany, nagroda |
+| 9 | 4×4 | 16 | 5 | opcja, poseł, sekcja, komunia, posiłek |
+| 10 | 3×3 | 9 | 5 | arena, saper, senat, taras, teren |
+| 11 | 4×3 | 12 | 5 | baron, nieco, nocny, rabin, inżynier |
+| 12 | 4×4 | 16 | 5 | adres, katar, numer, strata, komunikat |
+| 13 | 3×3 | 9 | 5 | konar, nakaz, zakon, zamek, kamera |
+| 14 | 4×3 | 12 | 5 | karta, pirat, start, wstęp, wariatka |
+| 15 | 4×4 | 16 | 5 | napis, widok, domowy, odmowa, poszkodowany |
+| 16 | 3×3 | 9 | 5 | epoka, opera, peron, korona, poroże |
+| 17 | 4×3 | 12 | 5 | grosz, rodak, wyrok, szkoda, odgrywać |
+| 18 | 4×4 | 16 | 5 | wyrok, komiks, morski, promil, skomplikowany |
+| 19 | 3×3 | 9 | 5 | dolar, prawy, rywal, walor, odpływ |
+| 20 | 4×3 | 12 | 5 | matka, stary, targi, logika, kilogram |
+| 21 | 4×4 | 16 | 6 | domek, metal, talia, dialog, metoda, kilogram |
+| 22 | 3×3 | 9 | 5 | prawy, rywal, walka, wyspa, kaprys |
+| 23 | 4×3 | 12 | 5 | ocean, precz, renta, procent, rodzina |
+| 24 | 4×4 | 16 | 5 | radny, zarys, czarny, czysty, dziewczyna |
+| 25 | 3×3 | 9 | 5 | arena, konar, naraz, ranek, zakon |
+| 26 | 4×3 | 12 | 5 | brawo, ranga, torba, towar, bariera |
+| 27 | 4×4 | 16 | 5 | karta, trakt, ustać, wieść, struktura |
+| 28 | 3×3 | 9 | 5 | karta, matka, temat, trakt, raptem |
+| 29 | 4×3 | 12 | 5 | patyk, kartka, skakać, skarpa, praktyka |
+| 30 | 4×4 | 16 | 6 | katar, rywal, stary, tekst, statek, obywatel |
+
+Dla planszy 4×4 (16 kafelków) i długich pól odpowiedzi (w danych rozdziałów do 14 liter, a układ obsługuje hasła do 16 liter) dostosowano układ: plansza ma 4 kolumny × 4 rzędy, a kratki najdłuższych haseł skalują się, żeby zmieścić się nawet na ekranie 320 px. Pola odpowiedzi mogą przewijać się w pionie na niskich ekranach, bez poziomego przewijania.
 
 ## Stack technologiczny
 
@@ -162,7 +201,7 @@ Dla planszy 4×4 (16 kafelków) i długich pól odpowiedzi (w danych rozdziałó
 - [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) (Workbox, `generateSW`, `autoUpdate`): manifest, precache całej aplikacji (również offline), rejestracja service workera przez `virtual:pwa-register`,
 - dźwięki syntezowane w WebAudio (`src/audio.ts`), bez plików audio,
 - ikony PWA generowane skryptem z wektorowego źródła (`scripts/generate-icons.mjs`, `sharp`),
-- testy: Vitest (logika, dane poziomów, walidator, `localStorage`) oraz test E2E w prawdziwym Chrome (`playwright-core`, `scripts/smoke.mjs`) — pełna rozgrywka wszystkich 30 poziomów, rozdziały (Normalny, Trudny, Bardzo trudny i Kolejne 30 poziomów, w tym plansza 4×4 z 16 kafelkami), offline i wąskie ekrany.
+- testy: Vitest (logika, dane poziomów, walidator, `localStorage`) oraz test E2E w prawdziwym Chrome (`playwright-core`, `scripts/smoke.mjs`) — pełna rozgrywka wszystkich 30 poziomów, rozdziały (Normalny, Trudny, Bardzo trudny, Kolejne 30 poziomów i Następne 30 poziomów, w tym plansza 4×4 z 16 kafelkami), offline i wąskie ekrany.
 
 ## Uruchomienie
 
@@ -209,17 +248,18 @@ GraWSlowa/
 │  ├─ level-data.json             # dane 30 poziomów normalnych dla testu E2E (litery, hasła, liczniki)
 │  ├─ very-hard-level-data.json   # dane 30 poziomów rozdziału „Bardzo trudny” dla E2E
 │  ├─ next-chapter-level-data.json # dane 30 poziomów rozdziału „Kolejne 30 poziomów” dla E2E
-│  ├─ very-hard-words.txt         # słownik zaakceptowanych słów 5–16 liter obu rozdziałów
+│  ├─ fifth-chapter-level-data.json # dane 30 poziomów rozdziału „Następne 30 poziomów” dla E2E
+│  ├─ very-hard-words.txt         # słownik zaakceptowanych słów 5–16 liter wszystkich rozdziałów z długimi hasłami
 │  └─ smoke.mjs                   # test E2E w Chrome (wszystkie rozdziały, offline, wąskie ekrany)
 ├─ src/
 │  ├─ game/
 │  │  ├─ engine.ts                # czysta logika: ścieżki, walidacja (3×2, 3×3, 4×3, 4×4), stan, podpowiedzi, pola odpowiedzi
 │  │  ├─ engine.test.ts
-│  │  ├─ levels.ts                # dane 30 poziomów + eksporty RAW_VERY_HARD_LEVELS / VERY_HARD_LEVELS i RAW_NEXT_CHAPTER_LEVELS / NEXT_CHAPTER_LEVELS
+│  │  ├─ levels.ts                # dane 30 poziomów + eksporty RAW_VERY_HARD_LEVELS / VERY_HARD_LEVELS, RAW_NEXT_CHAPTER_LEVELS / NEXT_CHAPTER_LEVELS i RAW_FIFTH_CHAPTER_LEVELS / FIFTH_CHAPTER_LEVELS
 │  │  ├─ levels.test.ts           # reguły danych wszystkich zestawów, wzorce, unikalne ścieżki, każda kolejność
 │  │  └─ validate.ts              # walidator poziomów (raport błędów + statystyki)
 │  ├─ audio.ts                    # syntezator dźwięków WebAudio
-│  ├─ storage.ts (+ test)         # postęp, ustawienia i 4 rozdziały (w tym osobne zapisy bardzo trudnego i kolejnych 30 poziomów)
+│  ├─ storage.ts (+ test)         # postęp, ustawienia i 5 rozdziałów (w tym osobne zapisy rozdziałów z długimi hasłami)
 │  ├─ main.ts                     # interfejs: plansza, przeciąganie, pola haseł, modale, PWA
 │  ├─ styles.css                  # oprawa graficzna (mobile-first, safe-area, reduced-motion)
 │  └─ vite-env.d.ts

@@ -18,6 +18,10 @@ import {
 import {
   EXPECTED_LETTER_COUNTS,
   EXPECTED_WORD_COUNTS,
+  FIFTH_CHAPTER_BOARD_DIMENSIONS,
+  FIFTH_CHAPTER_EXPECTED_LETTER_COUNTS,
+  FIFTH_CHAPTER_EXPECTED_WORD_COUNTS,
+  FIFTH_CHAPTER_LEVELS,
   HARD_MODE_START_INDEX,
   HARD_MODE_START_LEVEL,
   LEVELS,
@@ -25,6 +29,7 @@ import {
   NEXT_CHAPTER_EXPECTED_LETTER_COUNTS,
   NEXT_CHAPTER_EXPECTED_WORD_COUNTS,
   NEXT_CHAPTER_LEVELS,
+  RAW_FIFTH_CHAPTER_LEVELS,
   RAW_LEVELS,
   RAW_NEXT_CHAPTER_LEVELS,
   RAW_VERY_HARD_LEVELS,
@@ -424,6 +429,15 @@ const extraChapterCases = [
     wordCounts: NEXT_CHAPTER_EXPECTED_WORD_COUNTS,
     dimensions: NEXT_CHAPTER_BOARD_DIMENSIONS,
   })),
+  ...FIFTH_CHAPTER_LEVELS.map((level, index) => ({
+    chapter: 'następne 30 poziomów',
+    level,
+    index,
+    raw: RAW_FIFTH_CHAPTER_LEVELS[index],
+    letterCounts: FIFTH_CHAPTER_EXPECTED_LETTER_COUNTS,
+    wordCounts: FIFTH_CHAPTER_EXPECTED_WORD_COUNTS,
+    dimensions: FIFTH_CHAPTER_BOARD_DIMENSIONS,
+  })),
 ];
 
 describe.each(extraChapterCases)(
@@ -547,6 +561,17 @@ const extraChapterGlobalCases = [
     uniqueWords: 131,
     maxLength: 11,
     seed: 20261221,
+  },
+  {
+    name: 'rozdział 5 — następne 30 poziomów',
+    levels: FIFTH_CHAPTER_LEVELS,
+    raw: RAW_FIFTH_CHAPTER_LEVELS,
+    letterCounts: FIFTH_CHAPTER_EXPECTED_LETTER_COUNTS,
+    wordCounts: FIFTH_CHAPTER_EXPECTED_WORD_COUNTS,
+    totalWords: 152,
+    uniqueWords: 128,
+    maxLength: 14,
+    seed: 20261222,
   },
 ];
 

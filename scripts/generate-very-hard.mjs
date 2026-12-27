@@ -1,7 +1,7 @@
-// Generator i weryfikator poziomów rozdziałów z długimi hasłami („Bardzo trudny” i „Kolejne 30 poziomów”).
+// Generator i weryfikator poziomów rozdziałów z długimi hasłami („Bardzo trudny”, „Kolejne 30 poziomów” i „Następne 30 poziomów”).
 //
 // Uruchomienie:
-//   node scripts/generate-very-hard.mjs --verify     # sprawdza scripts/very-hard-level-data.json i scripts/next-chapter-level-data.json
+//   node scripts/generate-very-hard.mjs --verify     # sprawdza bardzo-hard, next-chapter i fifth-chapter level-data.json
 //   node scripts/generate-very-hard.mjs --generate   # szuka nowych plansz i zapisuje very-hard-generated.json
 //
 // Słownik zaakceptowanych słów (5–16 liter, podstawowe formy) leży w scripts/very-hard-words.txt.
@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const DICT_URL = new URL('./very-hard-words.txt', import.meta.url);
 const DATA_URL = new URL('./very-hard-level-data.json', import.meta.url);
 const NEXT_DATA_URL = new URL('./next-chapter-level-data.json', import.meta.url);
+const FIFTH_DATA_URL = new URL('./fifth-chapter-level-data.json', import.meta.url);
 const OUT_URL = new URL('./very-hard-generated.json', import.meta.url);
 
 const ALPHABET = [...'aąbcćdeęfghijklłmnńoóprsśtuwyzźż'];
@@ -224,7 +225,8 @@ function verifyDataFile(url, label) {
 function verify() {
   const failures =
     verifyDataFile(DATA_URL, 'Bardzo trudny') +
-    verifyDataFile(NEXT_DATA_URL, 'Kolejne 30 poziomów');
+    verifyDataFile(NEXT_DATA_URL, 'Kolejne 30 poziomów') +
+    verifyDataFile(FIFTH_DATA_URL, 'Następne 30 poziomów');
   console.log(`Weryfikacja łącznie: błędów ${failures}`);
   if (failures) process.exitCode = 1;
 }

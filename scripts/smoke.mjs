@@ -19,12 +19,14 @@ const PROGRESS_KEY = 'gra-w-slowa:progress:v1';
 const SETTINGS_KEY = 'gra-w-slowa:settings:v1';
 const VERY_HARD_PROGRESS_KEY = 'gra-w-slowa:progress-very-hard:v1';
 const NEXT_CHAPTER_PROGRESS_KEY = 'gra-w-slowa:progress-next-chapter:v1';
+const FIFTH_CHAPTER_PROGRESS_KEY = 'gra-w-slowa:progress-fifth-chapter:v1';
 const TOTAL_LEVELS = 30;
 const HARD_START_LEVEL = 20;
 const NORMAL_TOTAL_WORDS = 202;
 const HARD_TOTAL_WORDS = 76;
 const VERY_HARD_TOTAL_WORDS = 151;
 const NEXT_CHAPTER_TOTAL_WORDS = 150;
+const FIFTH_CHAPTER_TOTAL_WORDS = 152;
 
 function wordCountLabel(count) {
   const mod10 = count % 10;
@@ -64,6 +66,9 @@ const RAW_VERY_HARD_LEVEL_DEFS = JSON.parse(
 );
 const RAW_NEXT_CHAPTER_LEVEL_DEFS = JSON.parse(
   readFileSync(new URL('./next-chapter-level-data.json', import.meta.url), 'utf8'),
+);
+const RAW_FIFTH_CHAPTER_LEVEL_DEFS = JSON.parse(
+  readFileSync(new URL('./fifth-chapter-level-data.json', import.meta.url), 'utf8'),
 );
 
 function neighbors(columns, rows, index) {
@@ -210,6 +215,48 @@ function buildNextChapterLevels() {
   });
 }
 
+function buildFifthChapterLevels() {
+  assert.equal(RAW_FIFTH_CHAPTER_LEVEL_DEFS.length, TOTAL_LEVELS, '30 poziomów rozdziału 5 w danych');
+  return RAW_FIFTH_CHAPTER_LEVEL_DEFS.map((def, index) => {
+    assert.equal(def.id, index + 1);
+    const expectedLetters = [9, 12, 16][index % 3];
+    assert.equal(def.letters.length, expectedLetters, `R5 L${def.id}: rozmiar planszy`);
+    assert.equal(def.letters.length, def.columns * def.rows);
+    const expectedDims =
+      expectedLetters === 9
+        ? { columns: 3, rows: 3 }
+        : expectedLetters === 12
+          ? { columns: 4, rows: 3 }
+          : { columns: 4, rows: 4 };
+    assert.deepEqual({ columns: def.columns, rows: def.rows }, expectedDims, `R5 L${def.id}: wymiary`);
+    assert.ok(def.words.length >= 5, `R5 L${def.id}: min. 5 haseł`);
+    assert.equal(new Set(def.words).size, def.words.length, `R5 L${def.id}: brak duplikatów`);
+    const chars = [...def.letters];
+    const solverWords = def.words.map((word) => {
+      assert.ok(word.length >= 5, `R5 L${def.id}: „${word}” ma co najmniej 5 liter`);
+      assert.ok(word.length <= chars.length, `R5 L${def.id}: „${word}” nie dłuższe niż plansza`);
+      const paths = findAllPaths(chars, def.columns, def.rows, word);
+      assert.equal(
+        paths.length,
+        1,
+        `R5 L${def.id}: hasło „${word}” musi mieć dokładnie 1 ścieżkę (ma ${paths.length})`,
+      );
+      return { word, path: paths[0], display: word.toLocaleUpperCase('pl-PL') };
+    });
+    const sortedWords = def.words.map((word) => ({ word })).sort((a, b) => a.word.length - b.word.length);
+    assert.deepEqual(
+      sortedWords.map((w) => w.word),
+      def.words,
+      `R5 L${def.id}: lista haseł posortowana rosnąco wg długości`,
+    );
+    const counts = new Array(chars.length).fill(0);
+    for (const w of solverWords) for (const tile of w.path) counts[tile] += 1;
+    assert.deepEqual(counts, def.initialCounts, `R5 L${def.id}: liczniki zgodne ze ścieżkami`);
+    assert.ok(counts.every((c) => c >= 1), `R5 L${def.id}: każdy kafelek użyty`);
+    return { ...def, tiles: chars.map((ch) => ch.toLocaleUpperCase('pl-PL')), solverWords, counts };
+  });
+}
+
 const LEVELS = buildLevels();
 const LEVEL = (id) => LEVELS[id - 1];
 const allWords = LEVELS.flatMap((l) => l.solverWords.map((w) => w.word));
@@ -248,6 +295,14 @@ assert.equal(nextChapterAllWords.length, NEXT_CHAPTER_TOTAL_WORDS, 'łączna lic
 assert.equal(NEXT_CHAPTER_LEVELS.filter((l) => l.letters.length === 9).length, 10, '10 plansz 9-literowych (rozdział 4)');
 assert.equal(NEXT_CHAPTER_LEVELS.filter((l) => l.letters.length === 12).length, 10, '10 plansz 12-literowych (rozdział 4)');
 assert.equal(NEXT_CHAPTER_LEVELS.filter((l) => l.letters.length === 16).length, 10, '10 plansz 16-literowych (rozdział 4)');
+
+const FIFTH_CHAPTER_LEVELS = buildFifthChapterLevels();
+const R5_LEVEL = (id) => FIFTH_CHAPTER_LEVELS[id - 1];
+const fifthChapterAllWords = FIFTH_CHAPTER_LEVELS.flatMap((l) => l.solverWords.map((w) => w.word));
+assert.equal(fifthChapterAllWords.length, FIFTH_CHAPTER_TOTAL_WORDS, 'łączna liczba haseł rozdziału 5');
+assert.equal(FIFTH_CHAPTER_LEVELS.filter((l) => l.letters.length === 9).length, 10, '10 plansz 9-literowych (rozdział 5)');
+assert.equal(FIFTH_CHAPTER_LEVELS.filter((l) => l.letters.length === 12).length, 10, '10 plansz 12-literowych (rozdział 5)');
+assert.equal(FIFTH_CHAPTER_LEVELS.filter((l) => l.letters.length === 16).length, 10, '10 plansz 16-literowych (rozdział 5)');
 
 const server = spawn(
   process.execPath,
@@ -298,6 +353,7 @@ async function newGamePage({
   normalResumeIndex = undefined,
   veryHardLevelIndex = undefined,
   nextChapterLevelIndex = undefined,
+  fifthChapterLevelIndex = undefined,
 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'pl-PL', hasTouch, isMobile: hasTouch });
   const writes = [];
@@ -315,6 +371,9 @@ async function newGamePage({
   }
   if (nextChapterLevelIndex !== undefined) {
     writes.push([NEXT_CHAPTER_PROGRESS_KEY, JSON.stringify({ levelIndex: nextChapterLevelIndex })]);
+  }
+  if (fifthChapterLevelIndex !== undefined) {
+    writes.push([FIFTH_CHAPTER_PROGRESS_KEY, JSON.stringify({ levelIndex: fifthChapterLevelIndex })]);
   }
   if (writes.length) {
     await context.addInitScript((entries) => {
@@ -415,6 +474,7 @@ async function readState(page) {
       settings: localStorage.getItem('gra-w-slowa:settings:v1'),
       veryHardProgress: localStorage.getItem('gra-w-slowa:progress-very-hard:v1'),
       nextChapterProgress: localStorage.getItem('gra-w-slowa:progress-next-chapter:v1'),
+      fifthChapterProgress: localStorage.getItem('gra-w-slowa:progress-fifth-chapter:v1'),
     };
   });
 }
@@ -433,6 +493,10 @@ function parseVeryHardProgress(state) {
 
 function parseNextChapterProgress(state) {
   return state.nextChapterProgress === null ? null : JSON.parse(state.nextChapterProgress);
+}
+
+function parseFifthChapterProgress(state) {
+  return state.fifthChapterProgress === null ? null : JSON.parse(state.fifthChapterProgress);
 }
 
 function expectedShape(level) {
@@ -484,7 +548,7 @@ async function waitForResult(page, settle = 120) {
 const rowCenterX = (row) => row.rect.x + row.rect.w / 2;
 
 async function verifyResult(page, level, opts = {}) {
-  const { hard = false, veryHard = false, nextChapter = false, settle = 120, expectedProgress = undefined } = opts;
+  const { hard = false, veryHard = false, nextChapter = false, fifthChapter = false, settle = 120, expectedProgress = undefined } = opts;
   await waitForResult(page, settle);
   const state = await readState(page);
   assert.equal(state.resultHidden, false);
@@ -497,11 +561,13 @@ async function verifyResult(page, level, opts = {}) {
         ? 'Ekran końcowy — rozdział 3 (Bardzo trudny)'
         : nextChapter
           ? 'Ekran końcowy — rozdział 4 (Kolejne 30 poziomów)'
-          : hard
-            ? 'Ekran końcowy — rozdział 2 (Trudny)'
-            : 'Ekran końcowy',
+          : fifthChapter
+            ? 'Ekran końcowy — rozdział 5 (Następne 30 poziomów)'
+            : hard
+              ? 'Ekran końcowy — rozdział 2 (Trudny)'
+              : 'Ekran końcowy',
     );
-    if (!hard && !veryHard && !nextChapter) {
+    if (!hard && !veryHard && !nextChapter && !fifthChapter) {
       assert.deepEqual(await page.locator('#result-stats .stat-chip').allTextContents(), [
         '30 poziomów',
         `${NORMAL_TOTAL_WORDS} hasła`,
@@ -532,6 +598,12 @@ async function verifyResult(page, level, opts = {}) {
         { levelIndex: level.id },
         `R4 L${level.id}: zapis postępu rozdziału 4`,
       );
+    } else if (fifthChapter) {
+      assert.deepEqual(
+        parseFifthChapterProgress(state),
+        { levelIndex: level.id },
+        `R5 L${level.id}: zapis postępu rozdziału 5`,
+      );
     } else {
       assert.deepEqual(parseProgress(state), { levelIndex: level.id }, `L${level.id}: zapis postępu`);
     }
@@ -543,7 +615,7 @@ async function solveAndFinish(page, level, opts = {}) {
   const words = opts.words ?? level.solverWords;
   // 12-literowe hasło na końcu — sprawdzamy, że krótkie hasła nie odbierają mu ścieżki.
   // W rozdziałach z długimi hasłami najdłuższe hasło również układamy na końcu.
-  const order = opts.veryHard || opts.nextChapter
+  const order = opts.veryHard || opts.nextChapter || opts.fifthChapter
     ? [...words].sort((a, b) => a.word.length - b.word.length)
     : [...words.filter((w) => w.word.length !== 12), ...words.filter((w) => w.word.length === 12)];
   for (const w of order) await swipe(page, w.path);
@@ -1789,12 +1861,13 @@ try {
     await p.click('#btn-settings');
     await p.waitForSelector('#modal-settings:not([hidden])');
     assert.equal(await p.locator('#chapters-label').textContent(), 'Rozdziały');
-    for (const id of ['chapter-normal', 'chapter-hard', 'chapter-very-hard', 'chapter-next']) {
+    for (const id of ['chapter-normal', 'chapter-hard', 'chapter-very-hard', 'chapter-next', 'chapter-fifth']) {
       assert.equal(await p.locator(`#${id}`).getAttribute('role'), 'radio');
-      assert.match(await p.locator(`#${id} .chapter-item__kicker`).textContent(), /^Rozdział [1-4]$/);
+      assert.match(await p.locator(`#${id} .chapter-item__kicker`).textContent(), /^Rozdział [1-5]$/);
     }
     assert.equal(await p.locator('#chapter-normal').getAttribute('aria-checked'), 'true');
     assert.equal(await p.locator('#chapter-next').getAttribute('aria-checked'), 'false');
+    assert.equal(await p.locator('#chapter-fifth').getAttribute('aria-checked'), 'false');
     await p.screenshot({ path: path.join(outDir, '25-chapters-settings.png') });
     await p.click('#chapter-next');
     await p.waitForSelector('#modal-settings', { state: 'hidden' });
@@ -1977,6 +2050,231 @@ try {
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
     assert.equal(ss.toast, 'Rozdział 2: poziom 20 — same plansze 12-literowe');
     step('przełączanie rozdział 4 → 3 → 4 → 2 zachowuje osobne postępy wszystkich rozdziałów i wraca na właściwe poziomy');
+  }
+
+  /* ---------------------------- 18. Rozdział 5: następne 30 poziomów, lista rozdziałów, osobny zapis, finał, reset ---------------------------- */
+  console.log('\n[18] Rozdział 5: następne 30 poziomów, lista rozdziałów, osobny zapis, finał, reset');
+
+  {
+    const r5 = await newGamePage({ levelIndex: 4 }); // normalny postęp: poziom 5 (indeks 4)
+    extraContexts.push(r5.context);
+    const p = r5.page;
+    let s = await readState(p);
+    assertLevelShape(s, LEVEL(5));
+
+    await p.click('#btn-settings');
+    await p.waitForSelector('#modal-settings:not([hidden])');
+    assert.equal(await p.locator('#chapter-fifth').getAttribute('role'), 'radio');
+    assert.equal(await p.locator('#chapter-fifth .chapter-item__kicker').textContent(), 'Rozdział 5');
+    assert.match(await p.locator('#chapter-fifth .chapter-item__title').textContent(), /Następne 30 poziomów/);
+    assert.equal(await p.locator('#chapter-fifth').getAttribute('aria-checked'), 'false');
+    await p.click('#chapter-fifth');
+    await p.waitForSelector('#modal-settings', { state: 'hidden' });
+    await p.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 1 z 30');
+    await p.waitForTimeout(160);
+    s = await readState(p);
+    assertLevelShape(s, R5_LEVEL(1));
+    assert.equal(R5_LEVEL(1).columns, 3);
+    assert.equal(R5_LEVEL(1).rows, 3);
+    assert.equal(s.tiles.length, 9);
+    assert.deepEqual(parseSettings(s), { sound: true, difficulty: 'fifth' });
+    assert.deepEqual(parseProgress(s), { levelIndex: 4 }, 'normalny postęp zachowany po przejściu do rozdziału 5');
+    assert.equal(parseFifthChapterProgress(s), null, 'brak zapisu rozdziału 5 przed ukończeniem poziomu');
+    assert.equal(parseNextChapterProgress(s), null, 'postęp rozdziału 4 nietknięty');
+    assert.equal(s.toast, 'Rozdział 5: poziom 1 — plansze 9, 12 i 16 liter');
+    assert.ok(s.toastClass.includes('toast--show'));
+    await p.screenshot({ path: path.join(outDir, '29-fifth-chapter-level1.png') });
+
+    await p.click('#btn-settings');
+    await p.waitForSelector('#modal-settings:not([hidden])');
+    assert.equal(await p.locator('#chapter-fifth').getAttribute('aria-checked'), 'true');
+    assert.equal(await p.locator('#chapter-next').getAttribute('aria-checked'), 'false');
+    assert.equal(await p.locator('#chapter-very-hard').getAttribute('aria-checked'), 'false');
+    const fifthHint = await p.locator('#chapter-hint').textContent();
+    assert.match(fifthHint, /30 nowych poziomów/);
+    assert.match(fifthHint, /9\/12\/16/);
+    assert.match(fifthHint, /słowa 5–16 liter/);
+    await p.click('#btn-settings-close');
+    await p.waitForSelector('#modal-settings', { state: 'hidden' });
+
+    s = await solveAndFinish(p, R5_LEVEL(1), { fifthChapter: true });
+    assert.deepEqual(parseProgress(s), { levelIndex: 4 });
+    assert.deepEqual(parseFifthChapterProgress(s), { levelIndex: 1 });
+    assert.deepEqual(parseNextChapterProgress(s), null);
+    assert.deepEqual(await p.locator('#result-stats .stat-chip').allTextContents(), ['Hasła: 5', 'Bez podpowiedzi!']);
+
+    await clickNext(p, 2);
+    s = await readState(p);
+    assertLevelShape(s, R5_LEVEL(2));
+    assert.equal(R5_LEVEL(2).columns, 4);
+    assert.equal(R5_LEVEL(2).rows, 3);
+    await p.reload({ waitUntil: 'load' });
+    await p.waitForSelector('#board .tile');
+    await p.waitForTimeout(140);
+    s = await readState(p);
+    assertLevelShape(s, R5_LEVEL(2));
+    assert.deepEqual(parseSettings(s), { sound: true, difficulty: 'fifth' });
+    assert.deepEqual(parseProgress(s), { levelIndex: 4 });
+    assert.deepEqual(parseFifthChapterProgress(s), { levelIndex: 1 });
+    step('ustawienia: lista 5 rozdziałów, „Następne 30 poziomów” startuje od L1 z osobnym zapisem i zachowuje normalny postęp');
+
+    s = await solveAndFinish(p, R5_LEVEL(2), { fifthChapter: true });
+    assert.deepEqual(parseFifthChapterProgress(s), { levelIndex: 2 });
+    assert.deepEqual(parseProgress(s), { levelIndex: 4 });
+    await clickNext(p, 3);
+    s = await readState(p);
+    assertLevelShape(s, R5_LEVEL(3));
+    assert.equal(R5_LEVEL(3).columns, 4);
+    assert.equal(R5_LEVEL(3).rows, 4);
+    assert.equal(s.tiles.length, 16);
+    const r5MaxLen = Math.max(...R5_LEVEL(3).solverWords.map((w) => w.word.length));
+    assert.ok(s.groups.some((group) => group.length === r5MaxLen), `jest pole ${r5MaxLen}-literowego hasła`);
+    const r5RowMax = s.rows.find((row) => row.length === r5MaxLen);
+    assert.ok(r5RowMax, `wiersz ${r5MaxLen}-literowego hasła`);
+    assert.equal(r5RowMax.cells.length, r5MaxLen);
+    assert.equal(r5RowMax.blanks, r5MaxLen);
+    const r5Layout = await p.evaluate((maxLen) => {
+      const app = document.getElementById('app');
+      const board = document.getElementById('board');
+      const row = document.querySelector(`#answers .answer-row[data-length="${maxLen}"]`);
+      const rowRect = row.getBoundingClientRect();
+      const cells = [...row.querySelectorAll('.cell')].map((el) => el.getBoundingClientRect());
+      return {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        appScrollHeight: app.scrollHeight,
+        appClientHeight: app.clientHeight,
+        gridColumns: getComputedStyle(board).gridTemplateColumns.split(' ').length,
+        rowMax: { left: rowRect.left, right: rowRect.right, w: rowRect.width },
+        cells: cells.map((r) => ({ left: r.left, right: r.right, w: r.width, h: r.height })),
+      };
+    }, r5MaxLen);
+    assert.equal(r5Layout.gridColumns, 4, 'plansza 4×4 ma 4 kolumny');
+    assert.ok(r5Layout.scrollWidth <= r5Layout.innerWidth, 'brak poziomego przewijania na 390×844');
+    assert.ok(r5Layout.appScrollHeight <= r5Layout.appClientHeight + 1, 'L3 rozdziału 5 mieści się na 390×844');
+    assert.ok(r5Layout.rowMax.left >= 0 && r5Layout.rowMax.right <= r5Layout.innerWidth);
+    assert.ok(r5Layout.cells.every((c) => c.left >= 0 && c.right <= r5Layout.innerWidth));
+    await p.screenshot({ path: path.join(outDir, '30-fifth-chapter-4x4.png') });
+    s = await solveAndFinish(p, R5_LEVEL(3), { fifthChapter: true });
+    assert.deepEqual(parseFifthChapterProgress(s), { levelIndex: 3 });
+    assert.deepEqual(parseProgress(s), { levelIndex: 4 });
+    assert.ok(s.rows.some((row) => row.length === r5MaxLen && row.kind === 'solved'), `${r5MaxLen}-literowe hasło odgadnięte`);
+    step(`rozdział 5: poziom 2 (4×3) i poziom 3 (4×4, 16 kafelków, hasło ${r5MaxLen}-literowe) ukończone`);
+
+    // Finał rozdziału 5 + „Zagraj od nowa”.
+    const finalPage = await newGamePage({ levelIndex: 3, difficulty: 'fifth', fifthChapterLevelIndex: 29 });
+    extraContexts.push(finalPage.context);
+    const fp5 = finalPage.page;
+    let fs5 = await readState(fp5);
+    assertLevelShape(fs5, R5_LEVEL(30));
+    fs5 = await solveAndFinish(fp5, R5_LEVEL(30), { fifthChapter: true, settle: 380 });
+    assert.deepEqual(parseProgress(fs5), { levelIndex: 3 });
+    assert.deepEqual(parseFifthChapterProgress(fs5), { levelIndex: 29 });
+    assert.equal(await fp5.locator('#result-kicker').textContent(), 'Ekran końcowy — rozdział 5 (Następne 30 poziomów)');
+    assert.match(await fp5.locator('#result-text').textContent(), /30 poziomów rozdziału 5 \(Następne 30 poziomów\)/);
+    assert.deepEqual(await fp5.locator('#result-stats .stat-chip').allTextContents(), [
+      '30 poziomów',
+      wordCountLabel(FIFTH_CHAPTER_TOTAL_WORDS),
+      'Bez podpowiedzi!',
+    ]);
+    assert.equal(await fp5.locator('#btn-result-primary').textContent(), 'Zagraj od nowa');
+    await fp5.screenshot({ path: path.join(outDir, '31-fifth-chapter-final.png') });
+    await fp5.click('#btn-result-primary');
+    await fp5.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 1 z 30');
+    await fp5.waitForTimeout(140);
+    fs5 = await readState(fp5);
+    assertLevelShape(fs5, R5_LEVEL(1));
+    assert.deepEqual(parseProgress(fs5), { levelIndex: 3 });
+    assert.equal(fs5.fifthChapterProgress, null, '„Zagraj od nowa” czyści tylko postęp rozdziału 5');
+    assert.deepEqual(parseSettings(fs5), { sound: true, difficulty: 'fifth' });
+    step(`ekran końcowy rozdziału 5: 30 poziomów i ${wordCountLabel(FIFTH_CHAPTER_TOTAL_WORDS)}; „Zagraj od nowa” wraca do L1 i nie psuje postępu normalnego`);
+
+    // Reset rozdziału 5.
+    const resetPage = await newGamePage({ levelIndex: 2, difficulty: 'fifth', fifthChapterLevelIndex: 7 });
+    extraContexts.push(resetPage.context);
+    const rp5 = resetPage.page;
+    let rs5 = await readState(rp5);
+    assertLevelShape(rs5, R5_LEVEL(8));
+    await rp5.click('#btn-settings');
+    await rp5.waitForSelector('#modal-settings:not([hidden])');
+    await rp5.click('#btn-ask-reset');
+    await rp5.waitForSelector('#reset-view:not([hidden])');
+    assert.match(
+      await rp5.locator('#reset-text').textContent(),
+      /Wrócisz do poziomu 1 \(początek rozdziału 5 — Następne 30 poziomów\)/,
+    );
+    await rp5.click('#btn-reset-confirm');
+    await rp5.waitForSelector('#modal-settings', { state: 'hidden' });
+    await rp5.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 1 z 30');
+    await rp5.waitForTimeout(140);
+    rs5 = await readState(rp5);
+    assertLevelShape(rs5, R5_LEVEL(1));
+    assert.deepEqual(parseProgress(rs5), { levelIndex: 2 }, 'reset rozdziału 5 nie psuje postępu normalnego');
+    assert.equal(rs5.fifthChapterProgress, null, 'reset rozdziału 5 usuwa tylko jego własny zapis');
+    assert.equal(rs5.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 5).');
+    assert.deepEqual(parseSettings(rs5), { sound: true, difficulty: 'fifth' });
+    step('reset rozdziału 5: osobny zapis, powrót do L1 nowego rozdziału, normalny postęp nietknięty');
+
+    // Przełączanie rozdział 5 ↔ 4 ↔ 3 nie psuje postępów któregokolwiek rozdziału.
+    const switchPage = await newGamePage({
+      levelIndex: 4,
+      difficulty: 'fifth',
+      veryHardLevelIndex: 5,
+      nextChapterLevelIndex: 9,
+      fifthChapterLevelIndex: 3,
+    });
+    extraContexts.push(switchPage.context);
+    const sp = switchPage.page;
+    let ss = await readState(sp);
+    assertLevelShape(ss, R5_LEVEL(4));
+    assert.deepEqual(parseProgress(ss), { levelIndex: 4 });
+    assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
+    assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
+    assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
+    await sp.click('#btn-settings');
+    await sp.waitForSelector('#modal-settings:not([hidden])');
+    await sp.click('#chapter-next');
+    await sp.waitForSelector('#modal-settings', { state: 'hidden' });
+    await sp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 10 z 30');
+    await sp.waitForTimeout(140);
+    ss = await readState(sp);
+    assertLevelShape(ss, R4_LEVEL(10));
+    assert.deepEqual(parseSettings(ss), { sound: true, difficulty: 'next' });
+    assert.deepEqual(parseProgress(ss), { levelIndex: 4 });
+    assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
+    assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
+    assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
+    assert.equal(ss.toast, 'Rozdział 4: poziom 10 — plansze 9, 12 i 16 liter');
+    await sp.click('#btn-settings');
+    await sp.waitForSelector('#modal-settings:not([hidden])');
+    await sp.click('#chapter-very-hard');
+    await sp.waitForSelector('#modal-settings', { state: 'hidden' });
+    await sp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 6 z 30');
+    await sp.waitForTimeout(140);
+    ss = await readState(sp);
+    assertLevelShape(ss, VH_LEVEL(6));
+    assert.deepEqual(parseSettings(ss), { sound: true, difficulty: 'very-hard' });
+    assert.deepEqual(parseProgress(ss), { levelIndex: 4 });
+    assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
+    assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
+    assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
+    assert.equal(ss.toast, 'Rozdział 3: poziom 6 — plansze 9, 12 i 16 liter');
+    await sp.click('#btn-settings');
+    await sp.waitForSelector('#modal-settings:not([hidden])');
+    await sp.click('#chapter-fifth');
+    await sp.waitForSelector('#modal-settings', { state: 'hidden' });
+    await sp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 4 z 30');
+    await sp.waitForTimeout(140);
+    ss = await readState(sp);
+    assertLevelShape(ss, R5_LEVEL(4));
+    assert.deepEqual(parseSettings(ss), { sound: true, difficulty: 'fifth' });
+    assert.deepEqual(parseProgress(ss), { levelIndex: 4 });
+    assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
+    assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
+    assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
+    assert.equal(ss.toast, 'Rozdział 5: poziom 4 — plansze 9, 12 i 16 liter');
+    step('przełączanie rozdział 5 → 4 → 3 → 5 zachowuje osobne postępy wszystkich rozdziałów i wraca na właściwe poziomy');
   }
 
   // Brak błędów w konsoli przez cały scenariusz

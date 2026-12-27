@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
+  loadFifthChapterProgress,
   loadNextChapterProgress,
   loadProgress,
   loadSettings,
   loadVeryHardProgress,
+  resetFifthChapterProgress,
   resetNextChapterProgress,
   resetProgress,
   resetVeryHardProgress,
+  saveFifthChapterProgress,
   saveNextChapterProgress,
   saveProgress,
   saveSettings,
@@ -239,6 +242,72 @@ describe('postęp rozdziału 4 „Kolejne 30 poziomów” (osobny klucz localSto
   });
 });
 
+describe('postęp rozdziału 5 „Następne 30 poziomów” (osobny klucz localStorage)', () => {
+  it('domyślnie zaczyna od poziomu 1 i zapisuje własny levelIndex', () => {
+    const { storage, data } = createMemoryStorage();
+    expect(loadFifthChapterProgress(30, storage)).toEqual({ levelIndex: 0 });
+    expect(saveFifthChapterProgress({ levelIndex: 7 }, storage)).toBe(true);
+    expect(loadFifthChapterProgress(30, storage)).toEqual({ levelIndex: 7 });
+    expect(data.get(STORAGE_KEYS.fifthChapterProgress)).toBe(JSON.stringify({ levelIndex: 7 }));
+    expect(data.has(STORAGE_KEYS.progress)).toBe(false);
+    expect(data.has(STORAGE_KEYS.veryHardProgress)).toBe(false);
+    expect(data.has(STORAGE_KEYS.nextChapterProgress)).toBe(false);
+  });
+
+  it('nie miesza się z postępem pozostałych rozdziałów', () => {
+    const { storage } = createMemoryStorage();
+    saveProgress({ levelIndex: 19, normalResumeIndex: 4 }, storage);
+    saveVeryHardProgress({ levelIndex: 12 }, storage);
+    saveNextChapterProgress({ levelIndex: 21 }, storage);
+    saveFifthChapterProgress({ levelIndex: 3 }, storage);
+    expect(loadProgress(30, storage)).toEqual({ levelIndex: 19, normalResumeIndex: 4 });
+    expect(loadVeryHardProgress(30, storage)).toEqual({ levelIndex: 12 });
+    expect(loadNextChapterProgress(30, storage)).toEqual({ levelIndex: 21 });
+    expect(loadFifthChapterProgress(30, storage)).toEqual({ levelIndex: 3 });
+    expect(resetFifthChapterProgress(storage)).toBe(true);
+    expect(loadFifthChapterProgress(30, storage)).toEqual({ levelIndex: 0 });
+    expect(loadProgress(30, storage)).toEqual({ levelIndex: 19, normalResumeIndex: 4 });
+    expect(loadVeryHardProgress(30, storage)).toEqual({ levelIndex: 12 });
+    expect(loadNextChapterProgress(30, storage)).toEqual({ levelIndex: 21 });
+  });
+
+  it('odrzuca uszkodzone dane i indeksy spoza zakresu', () => {
+    expect(
+      loadFifthChapterProgress(
+        30,
+        createMemoryStorage({ [STORAGE_KEYS.fifthChapterProgress]: '{nie-json' }).storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+    expect(
+      loadFifthChapterProgress(
+        30,
+        createMemoryStorage({ [STORAGE_KEYS.fifthChapterProgress]: JSON.stringify({ levelIndex: 99 }) }).storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+    expect(
+      loadFifthChapterProgress(
+        30,
+        createMemoryStorage({ [STORAGE_KEYS.fifthChapterProgress]: JSON.stringify({ levelIndex: '2' }) }).storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+    expect(
+      loadFifthChapterProgress(
+        5,
+        createMemoryStorage({ [STORAGE_KEYS.fifthChapterProgress]: JSON.stringify({ levelIndex: 10 }) }).storage,
+      ),
+    ).toEqual({ levelIndex: 0 });
+  });
+
+  it('bezpiecznie obchodzi się z brakiem dostępu do pamięci', () => {
+    expect(loadFifthChapterProgress(30, null)).toEqual({ levelIndex: 0 });
+    expect(saveFifthChapterProgress({ levelIndex: 2 }, null)).toBe(false);
+    expect(resetFifthChapterProgress(null)).toBe(false);
+    expect(loadFifthChapterProgress(30, throwingStorage)).toEqual({ levelIndex: 0 });
+    expect(saveFifthChapterProgress({ levelIndex: 2 }, throwingStorage)).toBe(false);
+    expect(resetFifthChapterProgress(throwingStorage)).toBe(false);
+  });
+});
+
 describe('ustawienia', () => {
   it('domyślnie dźwięki są włączone, a tryb to normalny', () => {
     const { storage } = createMemoryStorage();
@@ -275,6 +344,13 @@ describe('ustawienia', () => {
     expect(data.get(STORAGE_KEYS.settings)).toBe(JSON.stringify({ sound: false, difficulty: 'next' }));
   });
 
+  it('zapisuje i odczytuje rozdział 5 „Następne 30 poziomów”', () => {
+    const { storage, data } = createMemoryStorage();
+    expect(saveSettings({ sound: true, difficulty: 'fifth' }, storage)).toBe(true);
+    expect(loadSettings(storage)).toEqual({ sound: true, difficulty: 'fifth' });
+    expect(data.get(STORAGE_KEYS.settings)).toBe(JSON.stringify({ sound: true, difficulty: 'fifth' }));
+  });
+
   it('w razie uszkodzonych danych wraca do wartości domyślnych', () => {
     expect(loadSettings(createMemoryStorage({ [STORAGE_KEYS.settings]: '???' }).storage)).toEqual({ sound: true, difficulty: 'normal' });
     expect(
@@ -304,6 +380,7 @@ describe('brak dostępu do pamięci (tryb prywatny / błędy)', () => {
     expect(saveSettings({ sound: false, difficulty: 'hard' }, null)).toBe(false);
     expect(saveSettings({ sound: true, difficulty: 'very-hard' }, null)).toBe(false);
     expect(saveSettings({ sound: true, difficulty: 'next' }, null)).toBe(false);
+    expect(saveSettings({ sound: true, difficulty: 'fifth' }, null)).toBe(false);
 
     expect(loadProgress(5, throwingStorage)).toEqual({ levelIndex: 0 });
     expect(saveProgress({ levelIndex: 2 }, throwingStorage)).toBe(false);

@@ -615,3 +615,202 @@ export const NEXT_CHAPTER_BOARD_DIMENSIONS: readonly { columns: number; rows: nu
 ];
 
 export const NEXT_CHAPTER_LEVELS: LevelDefinition[] = RAW_NEXT_CHAPTER_LEVELS.map((raw) => buildLevel(raw));
+
+
+export const RAW_FIFTH_CHAPTER_LEVELS: RawLevel[] = [
+  {
+    id: 1,
+    // 3×3: a k t / d r o / m a w
+    letters: letters('aktdromaw'),
+    words: ['aktor', 'kadra', 'krowa', 'marka', 'towar'],
+  },
+  {
+    id: 2,
+    // 4×3: o k n a / w r e b / y a s a
+    letters: letters('oknawrebyasa'),
+    words: ['arena', 'basen', 'nerwy', 'okres', 'bankowy'],
+  },
+  {
+    id: 3,
+    // 4×4: i e w ó / n b o d / a r p o / w d o p
+    letters: letters('iewónbodarpowdop'),
+    words: ['dobra', 'niebo', 'powód', 'pranie', 'prawdopodobnie'],
+  },
+  {
+    id: 4,
+    // 3×3: k a r / a n e / z r k
+    letters: letters('karanezrk'),
+    words: ['arena', 'krzak', 'nakaz', 'ranek', 'kanarek'],
+  },
+  {
+    id: 5,
+    // 4×3: k a t e / o w d i / r z a n
+    letters: letters('kateowdirzan'),
+    words: ['danie', 'dieta', 'nazwa', 'wzrok', 'adwokat'],
+  },
+  {
+    id: 6,
+    // 4×4: e ć a i / z e d z / r p o z / a w t y
+    letters: letters('ećaizedzrpozawty'),
+    words: ['dziać', 'podać', 'twarz', 'depozyt', 'odeprzeć'],
+  },
+  {
+    id: 7,
+    // 3×3: a b t / k r o / l a w
+    letters: letters('abtkrolaw'),
+    words: ['brawo', 'krowa', 'torba', 'towar', 'walka'],
+  },
+  {
+    id: 8,
+    // 4×3: m a y b / o d n a / r g a d
+    letters: letters('maybodnargad'),
+    words: ['banda', 'modny', 'organ', 'badany', 'nagroda'],
+  },
+  {
+    id: 9,
+    // 4×4: i ł m u / s e o n / o k k i / p c j a
+    letters: letters('iłmuseonokkipcja'),
+    words: ['opcja', 'poseł', 'sekcja', 'komunia', 'posiłek'],
+  },
+  {
+    id: 10,
+    // 3×3: n a t / e r e / s a p
+    letters: letters('nateresap'),
+    words: ['arena', 'saper', 'senat', 'taras', 'teren'],
+  },
+  {
+    id: 11,
+    // 4×3: i e r a / n c o b / y ż n i
+    letters: letters('ierancobyżni'),
+    words: ['baron', 'nieco', 'nocny', 'rabin', 'inżynier'],
+  },
+  {
+    id: 12,
+    // 4×4: o k d a / m e r a / u s t t / n i k a
+    letters: letters('okdamerausttnika'),
+    words: ['adres', 'katar', 'numer', 'strata', 'komunikat'],
+  },
+  {
+    id: 13,
+    // 3×3: n a r / o k e / z a m
+    letters: letters('narokezam'),
+    words: ['konar', 'nakaz', 'zakon', 'zamek', 'kamera'],
+  },
+  {
+    id: 14,
+    // 4×3: a i p ę / t r a t / k a w s
+    letters: letters('aipętratkaws'),
+    words: ['karta', 'pirat', 'start', 'wstęp', 'wariatka'],
+  },
+  {
+    id: 15,
+    // 4×4: d m o k / o o d z / y w i s / n a p o
+    letters: letters('dmokoodzywisnapo'),
+    words: ['napis', 'widok', 'domowy', 'odmowa', 'poszkodowany'],
+  },
+  {
+    id: 16,
+    // 3×3: ż o n / e r a / p o k
+    letters: letters('żonerapok'),
+    words: ['epoka', 'opera', 'peron', 'korona', 'poroże'],
+  },
+  {
+    id: 17,
+    // 4×3: z s y w / k o r a / a d g ć
+    letters: letters('zsywkoraadgć'),
+    words: ['grosz', 'rodak', 'wyrok', 'szkoda', 'odgrywać'],
+  },
+  {
+    id: 18,
+    // 4×4: n a k s / y w o r / r o m p / s k i l
+    letters: letters('naksyworrompskil'),
+    words: ['wyrok', 'komiks', 'morski', 'promil', 'skomplikowany'],
+  },
+  {
+    id: 19,
+    // 3×3: ł p d / y r o / w a l
+    letters: letters('łpdyrowal'),
+    words: ['dolar', 'prawy', 'rywal', 'walor', 'odpływ'],
+  },
+  {
+    id: 20,
+    // 4×3: a k i l / s t g o / m a r y
+    letters: letters('akilstgomary'),
+    words: ['matka', 'stary', 'targi', 'logika', 'kilogram'],
+  },
+  {
+    id: 21,
+    // 4×4: d i o g / d a l r / o t i a / m e k m
+    letters: letters('diogdalrotiamekm'),
+    words: ['domek', 'metal', 'talia', 'dialog', 'metoda', 'kilogram'],
+  },
+  {
+    id: 22,
+    // 3×3: l a w / k r y / a p s
+    letters: letters('lawkryaps'),
+    words: ['prawy', 'rywal', 'walka', 'wyspa', 'kaprys'],
+  },
+  {
+    id: 23,
+    // 4×3: d o r p / z c e n / i n a t
+    letters: letters('dorpzceninat'),
+    words: ['ocean', 'precz', 'renta', 'procent', 'rodzina'],
+  },
+  {
+    id: 24,
+    // 4×4: w e i z / c z a d / n y r n / a s t y
+    letters: letters('weizczadnyrnasty'),
+    words: ['radny', 'zarys', 'czarny', 'czysty', 'dziewczyna'],
+  },
+  {
+    id: 25,
+    // 3×3: a z a / r e k / a n o
+    letters: letters('azarekano'),
+    words: ['arena', 'konar', 'naraz', 'ranek', 'zakon'],
+  },
+  {
+    id: 26,
+    // 4×3: r i e t / a b r o / g n a w
+    letters: letters('rietabrognaw'),
+    words: ['brawo', 'ranga', 'torba', 'towar', 'bariera'],
+  },
+  {
+    id: 27,
+    // 4×4: w i r u / ś e a t / ć s u k / a t r a
+    letters: letters('wiruśeatćsukatra'),
+    words: ['karta', 'trakt', 'ustać', 'wieść', 'struktura'],
+  },
+  {
+    id: 28,
+    // 3×3: p a r / t k t / e m a
+    letters: letters('partktema'),
+    words: ['karta', 'matka', 'temat', 'trakt', 'raptem'],
+  },
+  {
+    id: 29,
+    // 4×3: ć p a k / a r t y / k a k s
+    letters: letters('ćpakartykaks'),
+    words: ['patyk', 'kartka', 'skakać', 'skarpa', 'praktyka'],
+  },
+  {
+    id: 30,
+    // 4×4: e t o b / l a w y / e k s r / t a t a
+    letters: letters('etoblawyeksrtata'),
+    words: ['katar', 'rywal', 'stary', 'tekst', 'statek', 'obywatel'],
+  },
+];
+
+/** Liczba liter (kafelków) na kolejnych poziomach rozdziału 5: (9, 12, 16) × 10. */
+export const FIFTH_CHAPTER_EXPECTED_LETTER_COUNTS: readonly number[] = [9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16, 9, 12, 16];
+
+/** Liczba haseł na kolejnych poziomach rozdziału 5. */
+export const FIFTH_CHAPTER_EXPECTED_WORD_COUNTS: readonly number[] = [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 5, 5, 6];
+
+/** Wymiary plansz rozdziału 5: 3×3 (9), 4×3 (12), 4×4 (16). */
+export const FIFTH_CHAPTER_BOARD_DIMENSIONS: readonly { columns: number; rows: number }[] = [
+  { columns: 3, rows: 3 },
+  { columns: 4, rows: 3 },
+  { columns: 4, rows: 4 },
+];
+
+export const FIFTH_CHAPTER_LEVELS: LevelDefinition[] = RAW_FIFTH_CHAPTER_LEVELS.map((raw) => buildLevel(raw));

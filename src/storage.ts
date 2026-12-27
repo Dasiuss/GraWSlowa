@@ -4,7 +4,7 @@ export interface KeyValueStorage {
   removeItem(key: string): void;
 }
 
-export type Difficulty = 'normal' | 'hard' | 'very-hard' | 'next';
+export type Difficulty = 'normal' | 'hard' | 'very-hard' | 'next' | 'fifth';
 
 export interface Progress {
   levelIndex: number;
@@ -22,6 +22,11 @@ export interface NextChapterProgress {
   levelIndex: number;
 }
 
+/** Postęp rozdziału 5 („Następne 30 poziomów”) — niezależny od pozostałych rozdziałów. */
+export interface FifthChapterProgress {
+  levelIndex: number;
+}
+
 export interface Settings {
   sound: boolean;
   difficulty: Difficulty;
@@ -32,6 +37,7 @@ export const STORAGE_KEYS = {
   settings: 'gra-w-slowa:settings:v1',
   veryHardProgress: 'gra-w-slowa:progress-very-hard:v1',
   nextChapterProgress: 'gra-w-slowa:progress-next-chapter:v1',
+  fifthChapterProgress: 'gra-w-slowa:progress-fifth-chapter:v1',
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = { sound: true, difficulty: 'normal' };
@@ -172,6 +178,36 @@ export function resetNextChapterProgress(storage?: KeyValueStorage | null): bool
   }
 }
 
+export function loadFifthChapterProgress(
+  levelCount: number,
+  storage?: KeyValueStorage | null,
+): FifthChapterProgress {
+  const pin = resolveStorage(storage);
+  const parsed = readJson<Partial<FifthChapterProgress>>(pin, STORAGE_KEYS.fifthChapterProgress);
+  return { levelIndex: clampLevelIndex(parsed?.levelIndex, levelCount) };
+}
+
+export function saveFifthChapterProgress(
+  progress: FifthChapterProgress,
+  storage?: KeyValueStorage | null,
+): boolean {
+  const pin = resolveStorage(storage);
+  return writeJson(pin, STORAGE_KEYS.fifthChapterProgress, {
+    levelIndex: Math.max(0, Math.trunc(progress.levelIndex)),
+  } satisfies FifthChapterProgress);
+}
+
+export function resetFifthChapterProgress(storage?: KeyValueStorage | null): boolean {
+  const pin = resolveStorage(storage);
+  if (!pin) return false;
+  try {
+    pin.removeItem(STORAGE_KEYS.fifthChapterProgress);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadSettings(storage?: KeyValueStorage | null): Settings {
   const pin = resolveStorage(storage);
   const parsed = readJson<Partial<Settings>>(pin, STORAGE_KEYS.settings);
@@ -181,7 +217,8 @@ export function loadSettings(storage?: KeyValueStorage | null): Settings {
       parsed?.difficulty === 'hard' ||
       parsed?.difficulty === 'normal' ||
       parsed?.difficulty === 'very-hard' ||
-      parsed?.difficulty === 'next'
+      parsed?.difficulty === 'next' ||
+      parsed?.difficulty === 'fifth'
         ? parsed.difficulty
         : DEFAULT_SETTINGS.difficulty,
   };
