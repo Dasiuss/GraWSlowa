@@ -123,30 +123,34 @@ sound.enabled = settings.sound;
 const CHAPTER_META: Record<Difficulty, { number: number; name: string; hint: string }> = {
   normal: {
     number: 1,
-    name: 'Normalny',
-    hint: `Cała gra od poziomu 1 — wszystkie ${LEVELS.length} poziomów.`,
+    name: 'Łatwy start',
+    hint: `1: Łatwy start — cała gra od poziomu 1, wszystkie ${LEVELS.length} poziomów.`,
   },
   hard: {
     number: 2,
-    name: 'Trudny',
-    hint: `Od razu poziom ${HARD_MODE_START_LEVEL} — same plansze 12-literowe (poziomy ${HARD_MODE_START_LEVEL}–${LEVELS.length}).`,
+    name: 'Trudny skrót',
+    hint: `2: Trudny skrót — od razu poziom ${HARD_MODE_START_LEVEL}, same plansze 12-literowe (poziomy ${HARD_MODE_START_LEVEL}–${LEVELS.length}).`,
   },
   'very-hard': {
     number: 3,
-    name: 'Bardzo trudny',
-    hint: 'Rozdział 3 — Bardzo trudny: 30 poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
+    name: 'Twardy orzech',
+    hint: '3: Twardy orzech — 30 poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
   },
   next: {
     number: 4,
-    name: 'Kolejne 30 poziomów',
-    hint: 'Rozdział 4 — Kolejne 30 poziomów: 30 nowych poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
+    name: 'Nowe horyzonty',
+    hint: '4: Nowe horyzonty — 30 nowych poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
   },
   fifth: {
     number: 5,
-    name: 'Następne 30 poziomów',
-    hint: 'Rozdział 5 — Następne 30 poziomów: 30 nowych poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
+    name: 'Mistrzowska próba',
+    hint: '5: Mistrzowska próba — 30 nowych poziomów, plansze 9/12/16 liter (3×3, 4×3, 4×4), słowa 5–16 liter.',
   },
 };
+
+function chapterLabel(meta: { number: number; name: string }): string {
+  return `${meta.number}: ${meta.name}`;
+}
 
 function activeLevels() {
   if (settings.difficulty === 'very-hard') return VERY_HARD_LEVELS;
@@ -760,23 +764,23 @@ function showResult(): void {
     const totalWords = scope.reduce((sum, level) => sum + level.words.length, 0);
     resultArt.innerHTML = TROPHY_SVG;
     resultKicker.textContent = veryHard
-      ? 'Ekran końcowy — rozdział 3 (Bardzo trudny)'
+      ? `Ekran końcowy — ${chapterLabel(CHAPTER_META['very-hard'])}`
       : nextChapter
-        ? 'Ekran końcowy — rozdział 4 (Kolejne 30 poziomów)'
+        ? `Ekran końcowy — ${chapterLabel(CHAPTER_META.next)}`
         : fifthChapter
-          ? 'Ekran końcowy — rozdział 5 (Następne 30 poziomów)'
+          ? `Ekran końcowy — ${chapterLabel(CHAPTER_META.fifth)}`
           : hard
-            ? 'Ekran końcowy — rozdział 2 (Trudny)'
+            ? `Ekran końcowy — ${chapterLabel(CHAPTER_META.hard)}`
             : 'Ekran końcowy';
     resultTitle.textContent = 'Mistrz słowa!';
     resultText.textContent = veryHard
-      ? `Ukończyłeś wszystkie ${VERY_HARD_LEVELS.length} poziomów rozdziału 3 (Bardzo trudny) — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
+      ? `Ukończyłeś wszystkie ${VERY_HARD_LEVELS.length} poziomów rozdziału „${chapterLabel(CHAPTER_META['very-hard'])}” — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
       : nextChapter
-        ? `Ukończyłeś wszystkie ${NEXT_CHAPTER_LEVELS.length} poziomów rozdziału 4 (Kolejne 30 poziomów) — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
+        ? `Ukończyłeś wszystkie ${NEXT_CHAPTER_LEVELS.length} poziomów rozdziału „${chapterLabel(CHAPTER_META.next)}” — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
         : fifthChapter
-          ? `Ukończyłeś wszystkie ${FIFTH_CHAPTER_LEVELS.length} poziomów rozdziału 5 (Następne 30 poziomów) — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
+          ? `Ukończyłeś wszystkie ${FIFTH_CHAPTER_LEVELS.length} poziomów rozdziału „${chapterLabel(CHAPTER_META.fifth)}” — plansze 9, 12 i 16 liter i wszystkie hasła 5–16 liter. Świetna robota!`
           : hard
-            ? `Ukończyłeś wszystkie poziomy rozdziału 2 (Trudny, ${HARD_MODE_START_LEVEL}–${LEVELS.length}) — same plansze 12-literowe. Świetna robota!`
+            ? `Ukończyłeś wszystkie poziomy rozdziału „${chapterLabel(CHAPTER_META.hard)}” (${HARD_MODE_START_LEVEL}–${LEVELS.length}) — same plansze 12-literowe. Świetna robota!`
             : `Ukończyłeś wszystkie ${LEVELS.length} poziomów „Gry w Słowa”. Świetna robota!`;
     resultStats.replaceChildren(
       statChip(formatLevelCount(scope.length)),
@@ -852,15 +856,15 @@ function showResetConfirm(): void {
   resetView.hidden = false;
   if (settings.difficulty === 'fifth') {
     resetTextEl.textContent =
-      'Wrócisz do poziomu 1 (początek rozdziału 5 — Następne 30 poziomów) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
+      'Wrócisz do poziomu 1 (początek rozdziału „5: Mistrzowska próba”) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
   } else if (settings.difficulty === 'next') {
     resetTextEl.textContent =
-      'Wrócisz do poziomu 1 (początek rozdziału 4 — Kolejne 30 poziomów) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
+      'Wrócisz do poziomu 1 (początek rozdziału „4: Nowe horyzonty”) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
   } else if (settings.difficulty === 'very-hard') {
     resetTextEl.textContent =
-      'Wrócisz do poziomu 1 (początek rozdziału 3 — Bardzo trudny) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
+      'Wrócisz do poziomu 1 (początek rozdziału „3: Twardy orzech”) i utracisz aktualne postępy w tym rozdziale. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.';
   } else if (settings.difficulty === 'hard') {
-    resetTextEl.textContent = `Wrócisz do poziomu ${HARD_MODE_START_LEVEL} (początek rozdziału 2 — Trudny) i utracisz aktualne postępy. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.`;
+    resetTextEl.textContent = `Wrócisz do poziomu ${HARD_MODE_START_LEVEL} (początek rozdziału „2: Trudny skrót”) i utracisz aktualne postępy. Ustawienie dźwięków i wybrany rozdział zostaną zachowane.`;
   } else {
     resetTextEl.textContent =
       'Wrócisz do poziomu 1 i utracisz aktualne postępy. Ustawienie dźwięków zostanie zachowane.';
@@ -902,7 +906,7 @@ function applyChapter(next: Difficulty): void {
           : veryHardLevelIndex;
     closeModal();
     startLevel(target);
-    showToast(`Rozdział ${meta.number}: poziom ${target + 1} — plansze 9, 12 i 16 liter`, 'info');
+    showToast(`${chapterLabel(meta)} — poziom ${target + 1} — plansze 9, 12 i 16 liter`, 'info');
     return;
   }
 
@@ -918,7 +922,7 @@ function applyChapter(next: Difficulty): void {
       saveCurrentProgress(target);
       closeModal();
       startLevel(target);
-      showToast(`Rozdział 2: poziom ${target + 1} — same plansze 12-literowe`, 'info');
+      showToast(`${chapterLabel(meta)} — poziom ${target + 1} — same plansze 12-literowe`, 'info');
       return;
     }
     normalResumeIndex = levelIndex;
@@ -929,7 +933,7 @@ function applyChapter(next: Difficulty): void {
     saveCurrentProgress(target);
     closeModal();
     startLevel(target);
-    showToast(`Rozdział 2: poziom ${target + 1} — same plansze 12-literowe`, 'info');
+    showToast(`${chapterLabel(meta)} — poziom ${target + 1} — same plansze 12-literowe`, 'info');
     return;
   }
 
@@ -941,7 +945,7 @@ function applyChapter(next: Difficulty): void {
     saveProgress({ levelIndex: target });
     closeModal();
     startLevel(target);
-    showToast(`Rozdział 1: powrót do poziomu ${target + 1}`, 'info');
+    showToast(`${chapterLabel(meta)} — powrót do poziomu ${target + 1}`, 'info');
     return;
   }
   const target = normalResumeIndex ?? 0;
@@ -951,7 +955,7 @@ function applyChapter(next: Difficulty): void {
   saveProgress({ levelIndex: target });
   closeModal();
   startLevel(target);
-  showToast(`Rozdział 1: powrót do poziomu ${target + 1}`, 'info');
+  showToast(`${chapterLabel(meta)} — powrót do poziomu ${target + 1}`, 'info');
 }
 
 function syncSoundToggle(): void {
@@ -1064,7 +1068,7 @@ function bindEvents(): void {
       startLevel(0);
       sound.unlock();
       sound.play('click');
-      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 5).', 'info');
+      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (5: Mistrzowska próba).', 'info');
       return;
     }
     if (settings.difficulty === 'next') {
@@ -1074,7 +1078,7 @@ function bindEvents(): void {
       startLevel(0);
       sound.unlock();
       sound.play('click');
-      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 4).', 'info');
+      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (4: Nowe horyzonty).', 'info');
       return;
     }
     if (settings.difficulty === 'very-hard') {
@@ -1084,7 +1088,7 @@ function bindEvents(): void {
       startLevel(0);
       sound.unlock();
       sound.play('click');
-      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 3).', 'info');
+      showToast('Postęp zresetowany. Zaczynasz od poziomu 1 (3: Twardy orzech).', 'info');
       return;
     }
     normalResumeIndex = null;
@@ -1101,7 +1105,7 @@ function bindEvents(): void {
     sound.play('click');
     showToast(
       hard
-        ? `Postęp zresetowany. Zaczynasz od poziomu ${target + 1} (rozdział 2).`
+        ? `Postęp zresetowany. Zaczynasz od poziomu ${target + 1} (2: Trudny skrót).`
         : 'Postęp zresetowany. Zaczynasz od poziomu 1.',
       'info',
     );

@@ -1,12 +1,12 @@
 # Gra w Słowa
 
-Polskojęzyczna gra słowna jako **instalowalna PWA** (mobile-first, iPhone/Android). Łącz sąsiadujące litery na planszy, odgaduj hasła i przechodź kolejne poziomy. Gra ma pięć rozdziałów: **Normalny** (30 poziomów), **Trudny** (skrót do poziomów 20–30), **Bardzo trudny** (30 poziomów), **Kolejne 30 poziomów** (30 poziomów) oraz **Następne 30 poziomów** (kolejny rozdział z 30 poziomami). Gra działa w pełni **offline** po pierwszym wczytaniu, a postęp zapisuje się na urządzeniu (`localStorage`).
+Polskojęzyczna gra słowna jako **instalowalna PWA** (mobile-first, iPhone/Android). Łącz sąsiadujące litery na planszy, odgaduj hasła i przechodź kolejne poziomy. Gra ma pięć rozdziałów: **1: Łatwy start** (30 poziomów), **2: Trudny skrót** (skrót do poziomów 20–30), **3: Twardy orzech** (30 poziomów), **4: Nowe horyzonty** (30 poziomów) oraz **5: Mistrzowska próba** (kolejny rozdział z 30 poziomami). Gra działa w pełni **offline** po pierwszym wczytaniu, a postęp zapisuje się na urządzeniu (`localStorage`).
 
 Strona: <https://dasiuss.github.io/GraWSlowa/>
 
 ## Zasady gry
 
-- Plansza ma **3 kolumny** dla 6 i 9 liter (6 liter = 3×2, 9 liter = 3×3), dla 12 liter — **4 kolumny × 3 wiersze** (4×3), a dla 16 liter — **4 kolumny × 4 wiersze** (4×4, rozdziały „Bardzo trudny”, „Kolejne 30 poziomów” i „Następne 30 poziomów”).
+- Plansza ma **3 kolumny** dla 6 i 9 liter (6 liter = 3×2, 9 liter = 3×3), dla 12 liter — **4 kolumny × 3 wiersze** (4×3), a dla 16 liter — **4 kolumny × 4 wiersze** (4×4, rozdziały „3: Twardy orzech”, „4: Nowe horyzonty” i „5: Mistrzowska próba”).
 - Słowo układasz, **przeciągając palcem** (lub myszą) po kafelkach sąsiadujących **tylko bokiem** — 4 kierunki, bez przekątnych. Każdy kafelek może być użyty w słowie najwyżej raz. Puszczenie zatwierdza słowo; minimum to 3 litery.
 - Powrót na poprzedni kafelek cofa ostatnią literę; przypadkowe muśnięcie wcześniejszego kafelka jest ignorowane.
 - **Błędne słowo** (spoza listy poziomu): delikatny czerwony sygnał i lekkie bujnięcie kafelków (maks. 2 px, 1°), neutralny komunikat **„Nie tego słowa szukaliśmy”** (pojawia się przy przycisku podpowiedzi, nie zasłaniając kafelków) i wyczyszczenie ścieżki — bez żadnej dodatkowej kary.
@@ -16,11 +16,11 @@ Strona: <https://dasiuss.github.io/GraWSlowa/>
 - Poziomy są **liniowe** (brak wyboru poziomów). Po zamknięciu/odświeżeniu gra wraca do bieżącego poziomu (poziom zaczyna się od nowa). Poziomy 1–29 kończą się ekranem gratulacji z przyciskiem **„Dalej”**, poziom 30 — ekranem końcowym z przyciskiem **„Zagraj od nowa”**.
 - **Ustawienia**: lista rozdziałów (Rozdział 1–5), wyciszenie dźwięków (syntezowanych w WebAudio, bez plików audio) oraz reset postępu z potwierdzeniem.
 - **Rozdziały**:
-  - **Rozdział 1 — Normalny** — cała gra od poziomu 1 (30 poziomów, 202 hasła),
-  - **Rozdział 2 — Trudny** — przenosi od razu do **poziomu 20**, gdzie zaczynają się wyłącznie plansze 12-kafelkowe (poziomy 20–30, 11 poziomów, 76 haseł). Po ukończeniu całości „Zagraj od nowa” zaczyna ponownie od poziomu 20. Powrót z rozdziału trudnego na normalny przywraca poziom, na którym gracz skończył rozdział normalny. Reset postępu w rozdziale trudnym wraca do poziomu 20 (i czyści zapamiętany poziom powrotu).
-  - **Rozdział 3 — Bardzo trudny** — 30 poziomów z własną numeracją 1–30, planszami naprzemiennie **9, 12, 16** liter (10 każdego rozmiaru, wymiary 3×3, 4×3, 4×4) i hasłami **5–16 liter** (minimum 5 liter). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-very-hard:v1`), startuje od swojego poziomu 1, ma osobny reset i własne ekrany gratulacji/końca (30 poziomów, 151 haseł).
-  - **Rozdział 4 — Kolejne 30 poziomów** — nowe 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 150 haseł). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-next-chapter:v1`), osobną listę w ustawieniach, własny reset i własny ekran końcowy.
-  - **Rozdział 5 — Następne 30 poziomów** — kolejne 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 152 hasła). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-fifth-chapter:v1`), własny reset i własny ekran końcowy. Przełączanie rozdziałów nie nadpisuje postępów pozostałych rozdziałów.
+  - **1: Łatwy start** — cała gra od poziomu 1 (30 poziomów, 202 hasła),
+  - **2: Trudny skrót** — przenosi od razu do **poziomu 20**, gdzie zaczynają się wyłącznie plansze 12-kafelkowe (poziomy 20–30, 11 poziomów, 76 haseł). Po ukończeniu całości „Zagraj od nowa” zaczyna ponownie od poziomu 20. Powrót z rozdziału trudnego na normalny przywraca poziom, na którym gracz skończył rozdział normalny. Reset postępu w rozdziale trudnym wraca do poziomu 20 (i czyści zapamiętany poziom powrotu).
+  - **3: Twardy orzech** — 30 poziomów z własną numeracją 1–30, planszami naprzemiennie **9, 12, 16** liter (10 każdego rozmiaru, wymiary 3×3, 4×3, 4×4) i hasłami **5–16 liter** (minimum 5 liter). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-very-hard:v1`), startuje od swojego poziomu 1, ma osobny reset i własne ekrany gratulacji/końca (30 poziomów, 151 haseł).
+  - **4: Nowe horyzonty** — nowe 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 150 haseł). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-next-chapter:v1`), osobną listę w ustawieniach, własny reset i własny ekran końcowy.
+  - **5: Mistrzowska próba** — kolejne 30 poziomów z własną numeracją 1–30, tym samym cyklem plansz **9, 12, 16** i hasłami **5–16 liter** (30 poziomów, 152 hasła). Ma **własny, niezależny postęp** (`gra-w-slowa:progress-fifth-chapter:v1`), własny reset i własny ekran końcowy. Przełączanie rozdziałów nie nadpisuje postępów pozostałych rozdziałów.
 
 ## Poziomy (30)
 
@@ -70,9 +70,9 @@ Kolejność plansz: **2× 6 liter** (samouczek), **8× 9 liter**, potem przeplat
 
 Silnik i interfejs obsługują pełny polski alfabet (32 litery, w tym `ą ć ę ł ń ó ś ź ż`) — wszystkie znaki diakrytyczne występują w hasłach, a wielkie litery są poprawnie zamieniane również dla znaków diakrytycznych.
 
-## Rozdziały z długimi hasłami: Bardzo trudny, Kolejne 30 poziomów i Następne 30 poziomów
+## Rozdziały z długimi hasłami: 3: Twardy orzech, 4: Nowe horyzonty i 5: Mistrzowska próba
 
-Rozdziały 3, 4 i 5 są w osobnych eksportach (`RAW_VERY_HARD_LEVELS` / `VERY_HARD_LEVELS`, `RAW_NEXT_CHAPTER_LEVELS` / `NEXT_CHAPTER_LEVELS` oraz `RAW_FIFTH_CHAPTER_LEVELS` / `FIFTH_CHAPTER_LEVELS`) i nie mieszają się z danymi rozdziałów Normalny i Trudny. Kolejność plansz w każdym z nich to cykl **9, 12, 16** powtórzony 10 razy: L1=9, L2=12, L3=16, …, L28=9, L29=12, L30=16. Rozdział 3 (Bardzo trudny) ma **151 haseł** (139 unikalnych), rozdział 4 (Kolejne 30 poziomów) **150 haseł** (131 unikalnych), a rozdział 5 (Następne 30 poziomów) **152 hasła** (128 unikalnych — duplikaty między poziomami są dozwolone); wszystkie mieszczą się w zakresie **5–16 liter** (w danych 5–14).
+Rozdziały 3: Twardy orzech, 4: Nowe horyzonty i 5: Mistrzowska próba są w osobnych eksportach (`RAW_VERY_HARD_LEVELS` / `VERY_HARD_LEVELS`, `RAW_NEXT_CHAPTER_LEVELS` / `NEXT_CHAPTER_LEVELS` oraz `RAW_FIFTH_CHAPTER_LEVELS` / `FIFTH_CHAPTER_LEVELS`) i nie mieszają się z danymi rozdziałów Normalny i Trudny. Kolejność plansz w każdym z nich to cykl **9, 12, 16** powtórzony 10 razy: L1=9, L2=12, L3=16, …, L28=9, L29=12, L30=16. 3: Twardy orzech ma **151 haseł** (139 unikalnych), 4: Nowe horyzonty **150 haseł** (131 unikalnych), a 5: Mistrzowska próba **152 hasła** (128 unikalnych — duplikaty między poziomami są dozwolone); wszystkie mieszczą się w zakresie **5–16 liter** (w danych 5–14).
 
 Zasady doboru i walidacji danych tych rozdziałów (sprawdzane testami i generatorem):
 
@@ -118,9 +118,9 @@ Zasady doboru i walidacji danych tych rozdziałów (sprawdzane testami i generat
 | 30 | 4×4 | 16 | 5 | motyw, pompa, tkwić, potykać, kampania |
 
 
-### Rozdział 4 — Kolejne 30 poziomów
+### 4: Nowe horyzonty
 
-Nowy rozdział ma własny, niezależny postęp (`gra-w-slowa:progress-next-chapter:v1`), startuje od poziomu 1 i ma osobny reset oraz ekran końcowy. Plansze i hasła spełniają te same reguły różnorodności co rozdział 3.
+Rozdział 4: Nowe horyzonty ma własny, niezależny postęp (`gra-w-slowa:progress-next-chapter:v1`), startuje od poziomu 1 i ma osobny reset oraz ekran końcowy. Plansze i hasła spełniają te same reguły różnorodności co rozdział 3: Twardy orzech.
 
 | Poziom | Plansza | Kafelki | Haseł | Hasła |
 | ------ | ------- | ------- | ----- | ----- |
@@ -156,9 +156,9 @@ Nowy rozdział ma własny, niezależny postęp (`gra-w-slowa:progress-next-chapt
 | 30 | 4×4 | 16 | 5 | lampa, lista, silny, ulica, lustracyjny |
 
 
-### Rozdział 5 — Następne 30 poziomów
+### 5: Mistrzowska próba
 
-Nowy rozdział ma własny, niezależny postęp (`gra-w-slowa:progress-fifth-chapter:v1`), startuje od poziomu 1 i ma osobny reset oraz ekran końcowy. Plansze i hasła spełniają te same reguły różnorodności co rozdziały 3 i 4.
+Rozdział 5: Mistrzowska próba ma własny, niezależny postęp (`gra-w-slowa:progress-fifth-chapter:v1`), startuje od poziomu 1 i ma osobny reset oraz ekran końcowy. Plansze i hasła spełniają te same reguły różnorodności co rozdziały 3 i 4.
 
 | Poziom | Plansza | Kafelki | Haseł | Hasła |
 | ------ | ------- | ------- | ----- | ----- |
@@ -201,7 +201,7 @@ Dla planszy 4×4 (16 kafelków) i długich pól odpowiedzi (w danych rozdziałó
 - [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) (Workbox, `generateSW`, `autoUpdate`): manifest, precache całej aplikacji (również offline), rejestracja service workera przez `virtual:pwa-register`,
 - dźwięki syntezowane w WebAudio (`src/audio.ts`), bez plików audio,
 - ikony PWA generowane skryptem z wektorowego źródła (`scripts/generate-icons.mjs`, `sharp`),
-- testy: Vitest (logika, dane poziomów, walidator, `localStorage`) oraz test E2E w prawdziwym Chrome (`playwright-core`, `scripts/smoke.mjs`) — pełna rozgrywka wszystkich 30 poziomów, rozdziały (Normalny, Trudny, Bardzo trudny, Kolejne 30 poziomów i Następne 30 poziomów, w tym plansza 4×4 z 16 kafelkami), offline i wąskie ekrany.
+- testy: Vitest (logika, dane poziomów, walidator, `localStorage`) oraz test E2E w prawdziwym Chrome (`playwright-core`, `scripts/smoke.mjs`) — pełna rozgrywka wszystkich 30 poziomów, rozdziały (1: Łatwy start, 2: Trudny skrót, 3: Twardy orzech, 4: Nowe horyzonty i 5: Mistrzowska próba, w tym plansza 4×4 z 16 kafelkami), offline i wąskie ekrany.
 
 ## Uruchomienie
 
@@ -246,9 +246,9 @@ GraWSlowa/
 │  ├─ generate-icons.mjs          # generowanie ikon PNG/SVG (sharp)
 │  ├─ generate-very-hard.mjs      # weryfikator danych rozdziałów z długimi hasłami (trie + DFS)
 │  ├─ level-data.json             # dane 30 poziomów normalnych dla testu E2E (litery, hasła, liczniki)
-│  ├─ very-hard-level-data.json   # dane 30 poziomów rozdziału „Bardzo trudny” dla E2E
-│  ├─ next-chapter-level-data.json # dane 30 poziomów rozdziału „Kolejne 30 poziomów” dla E2E
-│  ├─ fifth-chapter-level-data.json # dane 30 poziomów rozdziału „Następne 30 poziomów” dla E2E
+│  ├─ very-hard-level-data.json   # dane 30 poziomów rozdziału „3: Twardy orzech” dla E2E
+│  ├─ next-chapter-level-data.json # dane 30 poziomów rozdziału „4: Nowe horyzonty” dla E2E
+│  ├─ fifth-chapter-level-data.json # dane 30 poziomów rozdziału „5: Mistrzowska próba” dla E2E
 │  ├─ very-hard-words.txt         # słownik zaakceptowanych słów 5–16 liter wszystkich rozdziałów z długimi hasłami
 │  └─ smoke.mjs                   # test E2E w Chrome (wszystkie rozdziały, offline, wąskie ekrany)
 ├─ src/

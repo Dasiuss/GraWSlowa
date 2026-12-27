@@ -558,13 +558,13 @@ async function verifyResult(page, level, opts = {}) {
     assert.equal(
       await page.locator('#result-kicker').textContent(),
       veryHard
-        ? 'Ekran końcowy — rozdział 3 (Bardzo trudny)'
+        ? 'Ekran końcowy — 3: Twardy orzech'
         : nextChapter
-          ? 'Ekran końcowy — rozdział 4 (Kolejne 30 poziomów)'
+          ? 'Ekran końcowy — 4: Nowe horyzonty'
           : fifthChapter
-            ? 'Ekran końcowy — rozdział 5 (Następne 30 poziomów)'
+            ? 'Ekran końcowy — 5: Mistrzowska próba'
             : hard
-              ? 'Ekran końcowy — rozdział 2 (Trudny)'
+              ? 'Ekran końcowy — 2: Trudny skrót'
               : 'Ekran końcowy',
     );
     if (!hard && !veryHard && !nextChapter && !fifthChapter) {
@@ -1139,7 +1139,7 @@ try {
   assert.equal(await page.locator('#chapter-hard').getAttribute('aria-checked'), 'false');
   assert.equal(await page.locator('#chapter-normal').getAttribute('role'), 'radio');
   assert.equal(await page.locator('#chapter-hard').getAttribute('role'), 'radio');
-  assert.match(await page.locator('#chapter-hint').textContent(), /od poziomu 1 — wszystkie 30 poziomów/);
+  assert.match(await page.locator('#chapter-hint').textContent(), /od poziomu 1, wszystkie 30 poziomów/);
   await page.screenshot({ path: path.join(outDir, '10-settings.png') });
 
   // Dźwięk: wyciszenie zapisuje się i przetrwa odświeżenie.
@@ -1170,7 +1170,7 @@ try {
   assert.equal(state.twoCols, false, 'na 390×844 poziom 20 w jednej kolumnie');
   assert.deepEqual(parseSettings(state), { sound: true, difficulty: 'hard' }, 'tryb trudny zapisany w ustawieniach');
   assert.deepEqual(parseProgress(state), { levelIndex: 19, normalResumeIndex: 1 }, 'skok na poziom 20 z zapamiętaniem poziomu 2');
-  assert.equal(state.toast, 'Rozdział 2: poziom 20 — same plansze 12-literowe');
+  assert.equal(state.toast, '2: Trudny skrót — poziom 20 — same plansze 12-literowe');
   assert.ok(state.toastClass.includes('toast--show'));
   await page.screenshot({ path: path.join(outDir, '11-hard-mode-level20.png') });
   step('„Trudny” w ustawieniach przenosi od razu na poziom 20 (4×3), zapisuje tryb i poziom powrotu (2)');
@@ -1186,7 +1186,7 @@ try {
   await page.waitForSelector('#modal-settings:not([hidden])');
   assert.equal(await page.locator('#chapter-hard').getAttribute('aria-checked'), 'true');
   assert.equal(await page.locator('#chapter-normal').getAttribute('aria-checked'), 'false');
-  assert.match(await page.locator('#chapter-hint').textContent(), /Od razu poziom 20 — same plansze 12-literowe/);
+  assert.match(await page.locator('#chapter-hint').textContent(), /2: Trudny skrót — od razu poziom 20, same plansze 12-literowe/);
   await page.click('#btn-settings-close');
   step('odświeżenie w trybie trudnym przywraca poziom 20, a w ustawieniach zaznaczony jest „Trudny”');
 
@@ -1215,7 +1215,7 @@ try {
   assertLevelShape(state, LEVEL(2));
   assert.deepEqual(parseSettings(state), { sound: true, difficulty: 'normal' });
   assert.deepEqual(parseProgress(state), { levelIndex: 1 }, 'powrót do poziomu 2 w trybie normalnym, bez wskaźnika powrotu');
-  assert.equal(state.toast, 'Rozdział 1: powrót do poziomu 2');
+  assert.equal(state.toast, '1: Łatwy start — powrót do poziomu 2');
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#board .tile');
   await page.waitForTimeout(140);
@@ -1264,8 +1264,8 @@ try {
       settle: 380,
       expectedProgress: { levelIndex: 29, normalResumeIndex: 4 },
     });
-    assert.equal(await hp.locator('#result-kicker').textContent(), 'Ekran końcowy — rozdział 2 (Trudny)');
-    assert.match(await hp.locator('#result-text').textContent(), /rozdziału 2 \(Trudny, 20–30\)/);
+    assert.equal(await hp.locator('#result-kicker').textContent(), 'Ekran końcowy — 2: Trudny skrót');
+    assert.match(await hp.locator('#result-text').textContent(), /rozdziału „2: Trudny skrót” \(20–30\)/);
     assert.deepEqual(await hp.locator('#result-stats .stat-chip').allTextContents(), ['11 poziomów', '76 haseł', 'Bez podpowiedzi!']);
     assert.equal(await hp.locator('#btn-result-primary').textContent(), 'Zagraj od nowa');
     await hp.screenshot({ path: path.join(outDir, '13-final-hard.png') });
@@ -1284,7 +1284,7 @@ try {
     await hp.waitForSelector('#modal-settings:not([hidden])');
     await hp.click('#btn-ask-reset');
     await hp.waitForSelector('#reset-view:not([hidden])');
-    assert.match(await hp.locator('#reset-text').textContent(), /Wrócisz do poziomu 20 \(początek rozdziału 2 — Trudny\)/);
+    assert.match(await hp.locator('#reset-text').textContent(), /Wrócisz do poziomu 20 \(początek rozdziału „2: Trudny skrót”\)/);
     await hp.click('#btn-reset-confirm');
     await hp.waitForSelector('#modal-settings', { state: 'hidden' });
     await hp.waitForFunction(() => document.getElementById('level-pill').textContent === 'Poziom 20 z 30');
@@ -1292,7 +1292,7 @@ try {
     hState = await readState(hp);
     assertLevelShape(hState, LEVEL(20));
     assert.deepEqual(parseProgress(hState), { levelIndex: 19 }, 'reset w trybie trudnym czyści normalResumeIndex');
-    assert.equal(hState.toast, 'Postęp zresetowany. Zaczynasz od poziomu 20 (rozdział 2).');
+    assert.equal(hState.toast, 'Postęp zresetowany. Zaczynasz od poziomu 20 (2: Trudny skrót).');
     assert.deepEqual(parseSettings(hState), { sound: true, difficulty: 'hard' });
 
     // Po resecie powrót do trybu normalnego nie ma zapamiętanego poziomu → zaczyna od poziomu 1.
@@ -1306,7 +1306,7 @@ try {
     assertLevelShape(hState, LEVEL(1));
     assert.deepEqual(parseSettings(hState), { sound: true, difficulty: 'normal' });
     assert.deepEqual(parseProgress(hState), { levelIndex: 0 });
-    assert.equal(hState.toast, 'Rozdział 1: powrót do poziomu 1');
+    assert.equal(hState.toast, '1: Łatwy start — powrót do poziomu 1');
     step('reset postępu w trybie trudnym wraca do poziomu 20 i czyści wskaźnik powrotu; „Normalny” startuje wtedy od poziomu 1');
     await hard.context.close();
     extraContexts.pop();
@@ -1553,7 +1553,7 @@ try {
     assert.deepEqual(parseSettings(vs), { sound: true, difficulty: 'very-hard' });
     assert.deepEqual(parseProgress(vs), { levelIndex: 4 }, 'normalny postęp zachowany po wejściu do bardzo trudnego');
     assert.equal(parseVeryHardProgress(vs), null, 'brak zapisu bardzo trudnego przed ukończeniem poziomu');
-    assert.equal(vs.toast, 'Rozdział 3: poziom 1 — plansze 9, 12 i 16 liter');
+    assert.equal(vs.toast, '3: Twardy orzech — poziom 1 — plansze 9, 12 i 16 liter');
     assert.ok(vs.toastClass.includes('toast--show'));
     await vp.screenshot({ path: path.join(outDir, '17-very-hard-level1.png') });
 
@@ -1739,8 +1739,8 @@ try {
     fs = await solveAndFinish(fp, VH_LEVEL(30), { veryHard: true, settle: 380 });
     assert.deepEqual(parseProgress(fs), { levelIndex: 3 }, 'normalny postęp zachowany po finale bardzo trudnego');
     assert.deepEqual(parseVeryHardProgress(fs), { levelIndex: 29 });
-    assert.equal(await fp.locator('#result-kicker').textContent(), 'Ekran końcowy — rozdział 3 (Bardzo trudny)');
-    assert.match(await fp.locator('#result-text').textContent(), /30 poziomów rozdziału 3 \(Bardzo trudny\)/);
+    assert.equal(await fp.locator('#result-kicker').textContent(), 'Ekran końcowy — 3: Twardy orzech');
+    assert.match(await fp.locator('#result-text').textContent(), /30 poziomów rozdziału „3: Twardy orzech”/);
     assert.deepEqual(await fp.locator('#result-stats .stat-chip').allTextContents(), [
       '30 poziomów',
       wordCountLabel(VERY_HARD_TOTAL_WORDS),
@@ -1775,7 +1775,7 @@ try {
     await rp.waitForSelector('#reset-view:not([hidden])');
     assert.match(
       await rp.locator('#reset-text').textContent(),
-      /Wrócisz do poziomu 1 \(początek rozdziału 3 — Bardzo trudny\)/,
+      /Wrócisz do poziomu 1 \(początek rozdziału „3: Twardy orzech”\)/,
     );
     await rp.screenshot({ path: path.join(outDir, '24-very-hard-reset-confirm.png') });
     await rp.click('#btn-reset-cancel');
@@ -1791,7 +1791,7 @@ try {
     assertLevelShape(rs, VH_LEVEL(1));
     assert.deepEqual(parseProgress(rs), { levelIndex: 2 }, 'reset bardzo trudnego nie psuje postępu normalnego');
     assert.equal(rs.veryHardProgress, null, 'reset bardzo trudnego usuwa tylko jego własny zapis');
-    assert.equal(rs.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 3).');
+    assert.equal(rs.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (3: Twardy orzech).');
     assert.deepEqual(parseSettings(rs), { sound: true, difficulty: 'very-hard' });
 
     // Powrót z bardzo trudnego do normalnego wraca na zapamiętany poziom normalny (indeks 2 → poziom 3).
@@ -1805,7 +1805,7 @@ try {
     assertLevelShape(rs, LEVEL(3));
     assert.deepEqual(parseSettings(rs), { sound: true, difficulty: 'normal' });
     assert.deepEqual(parseProgress(rs), { levelIndex: 2 });
-    assert.equal(rs.toast, 'Rozdział 1: powrót do poziomu 3');
+    assert.equal(rs.toast, '1: Łatwy start — powrót do poziomu 3');
     step('reset bardzo trudnego: anulowanie nic nie zmienia, potwierdzenie wraca do L1, usuwa tylko własny zapis; powrót do normalnego wraca na poziom 3');
 
     // Przełączanie bardzo trudny ↔ trudny nie psuje postępów żadnego z trybów.
@@ -1832,7 +1832,7 @@ try {
     assert.deepEqual(parseSettings(hs), { sound: true, difficulty: 'hard' });
     assert.deepEqual(parseProgress(hs), { levelIndex: 19, normalResumeIndex: 1 }, 'postęp trudnego zachowany po powrocie z bardzo trudnego');
     assert.deepEqual(parseVeryHardProgress(hs), { levelIndex: 5 }, 'postęp bardzo trudnego zachowany po przejściu do trudnego');
-    assert.equal(hs.toast, 'Rozdział 2: poziom 20 — same plansze 12-literowe');
+    assert.equal(hs.toast, '2: Trudny skrót — poziom 20 — same plansze 12-literowe');
     await hp2.click('#btn-settings');
     await hp2.waitForSelector('#modal-settings:not([hidden])');
     await hp2.click('#chapter-very-hard');
@@ -1844,7 +1844,7 @@ try {
     assert.deepEqual(parseSettings(hs), { sound: true, difficulty: 'very-hard' });
     assert.deepEqual(parseProgress(hs), { levelIndex: 19, normalResumeIndex: 1 });
     assert.deepEqual(parseVeryHardProgress(hs), { levelIndex: 5 });
-    assert.equal(hs.toast, 'Rozdział 3: poziom 6 — plansze 9, 12 i 16 liter');
+    assert.equal(hs.toast, '3: Twardy orzech — poziom 6 — plansze 9, 12 i 16 liter');
     step('przełączanie bardzo trudny → trudny → bardzo trudny zachowuje osobne postępy obu trybów i wraca na właściwe poziomy');
   }
 
@@ -1863,7 +1863,8 @@ try {
     assert.equal(await p.locator('#chapters-label').textContent(), 'Rozdziały');
     for (const id of ['chapter-normal', 'chapter-hard', 'chapter-very-hard', 'chapter-next', 'chapter-fifth']) {
       assert.equal(await p.locator(`#${id}`).getAttribute('role'), 'radio');
-      assert.match(await p.locator(`#${id} .chapter-item__kicker`).textContent(), /^Rozdział [1-5]$/);
+      assert.equal(await p.locator(`#${id} .chapter-item__kicker`).textContent(), 'Rozdział');
+      assert.match(await p.locator(`#${id} .chapter-item__title`).textContent(), /^[1-5]: /);
     }
     assert.equal(await p.locator('#chapter-normal').getAttribute('aria-checked'), 'true');
     assert.equal(await p.locator('#chapter-next').getAttribute('aria-checked'), 'false');
@@ -1882,7 +1883,7 @@ try {
     assert.deepEqual(parseProgress(s), { levelIndex: 4 }, 'normalny postęp zachowany po przejściu do rozdziału 4');
     assert.equal(parseNextChapterProgress(s), null, 'brak zapisu rozdziału 4 przed ukończeniem poziomu');
     assert.equal(parseVeryHardProgress(s), null, 'postęp rozdziału 3 nietknięty');
-    assert.equal(s.toast, 'Rozdział 4: poziom 1 — plansze 9, 12 i 16 liter');
+    assert.equal(s.toast, '4: Nowe horyzonty — poziom 1 — plansze 9, 12 i 16 liter');
     assert.ok(s.toastClass.includes('toast--show'));
     await p.screenshot({ path: path.join(outDir, '26-next-chapter-level1.png') });
 
@@ -1919,7 +1920,7 @@ try {
     assert.deepEqual(parseSettings(s), { sound: true, difficulty: 'next' });
     assert.deepEqual(parseProgress(s), { levelIndex: 4 });
     assert.deepEqual(parseNextChapterProgress(s), { levelIndex: 1 });
-    step('ustawienia: lista rozdziałów (Rozdział 1–4), „Kolejne 30 poziomów” startuje od L1 z osobnym zapisem i zachowuje normalny postęp');
+    step('ustawienia: lista rozdziałów, „4: Nowe horyzonty” startuje od L1 z osobnym zapisem i zachowuje normalny postęp');
 
     s = await solveAndFinish(p, R4_LEVEL(2), { nextChapter: true });
     assert.deepEqual(parseNextChapterProgress(s), { levelIndex: 2 });
@@ -1951,8 +1952,8 @@ try {
     fs4 = await solveAndFinish(fp4, R4_LEVEL(30), { nextChapter: true, settle: 380 });
     assert.deepEqual(parseProgress(fs4), { levelIndex: 3 });
     assert.deepEqual(parseNextChapterProgress(fs4), { levelIndex: 29 });
-    assert.equal(await fp4.locator('#result-kicker').textContent(), 'Ekran końcowy — rozdział 4 (Kolejne 30 poziomów)');
-    assert.match(await fp4.locator('#result-text').textContent(), /30 poziomów rozdziału 4 \(Kolejne 30 poziomów\)/);
+    assert.equal(await fp4.locator('#result-kicker').textContent(), 'Ekran końcowy — 4: Nowe horyzonty');
+    assert.match(await fp4.locator('#result-text').textContent(), /30 poziomów rozdziału „4: Nowe horyzonty”/);
     assert.deepEqual(await fp4.locator('#result-stats .stat-chip').allTextContents(), [
       '30 poziomów',
       wordCountLabel(NEXT_CHAPTER_TOTAL_WORDS),
@@ -1982,7 +1983,7 @@ try {
     await rp4.waitForSelector('#reset-view:not([hidden])');
     assert.match(
       await rp4.locator('#reset-text').textContent(),
-      /Wrócisz do poziomu 1 \(początek rozdziału 4 — Kolejne 30 poziomów\)/,
+      /Wrócisz do poziomu 1 \(początek rozdziału „4: Nowe horyzonty”\)/,
     );
     await rp4.click('#btn-reset-confirm');
     await rp4.waitForSelector('#modal-settings', { state: 'hidden' });
@@ -1992,7 +1993,7 @@ try {
     assertLevelShape(rs4, R4_LEVEL(1));
     assert.deepEqual(parseProgress(rs4), { levelIndex: 2 }, 'reset rozdziału 4 nie psuje postępu normalnego');
     assert.equal(rs4.nextChapterProgress, null, 'reset rozdziału 4 usuwa tylko jego własny zapis');
-    assert.equal(rs4.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 4).');
+    assert.equal(rs4.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (4: Nowe horyzonty).');
     assert.deepEqual(parseSettings(rs4), { sound: true, difficulty: 'next' });
     step('reset rozdziału 4: osobny zapis, powrót do L1 nowego rozdziału, normalny postęp nietknięty');
 
@@ -2022,7 +2023,7 @@ try {
     assert.deepEqual(parseProgress(ss), { levelIndex: 4 });
     assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
-    assert.equal(ss.toast, 'Rozdział 3: poziom 6 — plansze 9, 12 i 16 liter');
+    assert.equal(ss.toast, '3: Twardy orzech — poziom 6 — plansze 9, 12 i 16 liter');
     await sp.click('#btn-settings');
     await sp.waitForSelector('#modal-settings:not([hidden])');
     await sp.click('#chapter-next');
@@ -2035,7 +2036,7 @@ try {
     assert.deepEqual(parseProgress(ss), { levelIndex: 4 });
     assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
-    assert.equal(ss.toast, 'Rozdział 4: poziom 10 — plansze 9, 12 i 16 liter');
+    assert.equal(ss.toast, '4: Nowe horyzonty — poziom 10 — plansze 9, 12 i 16 liter');
     await sp.click('#btn-settings');
     await sp.waitForSelector('#modal-settings:not([hidden])');
     await sp.click('#chapter-hard');
@@ -2048,7 +2049,7 @@ try {
     assert.deepEqual(parseProgress(ss), { levelIndex: 19, normalResumeIndex: 4 });
     assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
-    assert.equal(ss.toast, 'Rozdział 2: poziom 20 — same plansze 12-literowe');
+    assert.equal(ss.toast, '2: Trudny skrót — poziom 20 — same plansze 12-literowe');
     step('przełączanie rozdział 4 → 3 → 4 → 2 zachowuje osobne postępy wszystkich rozdziałów i wraca na właściwe poziomy');
   }
 
@@ -2065,8 +2066,8 @@ try {
     await p.click('#btn-settings');
     await p.waitForSelector('#modal-settings:not([hidden])');
     assert.equal(await p.locator('#chapter-fifth').getAttribute('role'), 'radio');
-    assert.equal(await p.locator('#chapter-fifth .chapter-item__kicker').textContent(), 'Rozdział 5');
-    assert.match(await p.locator('#chapter-fifth .chapter-item__title').textContent(), /Następne 30 poziomów/);
+    assert.equal(await p.locator('#chapter-fifth .chapter-item__kicker').textContent(), 'Rozdział');
+    assert.match(await p.locator('#chapter-fifth .chapter-item__title').textContent(), /^5: Mistrzowska próba$/);
     assert.equal(await p.locator('#chapter-fifth').getAttribute('aria-checked'), 'false');
     await p.click('#chapter-fifth');
     await p.waitForSelector('#modal-settings', { state: 'hidden' });
@@ -2081,7 +2082,7 @@ try {
     assert.deepEqual(parseProgress(s), { levelIndex: 4 }, 'normalny postęp zachowany po przejściu do rozdziału 5');
     assert.equal(parseFifthChapterProgress(s), null, 'brak zapisu rozdziału 5 przed ukończeniem poziomu');
     assert.equal(parseNextChapterProgress(s), null, 'postęp rozdziału 4 nietknięty');
-    assert.equal(s.toast, 'Rozdział 5: poziom 1 — plansze 9, 12 i 16 liter');
+    assert.equal(s.toast, '5: Mistrzowska próba — poziom 1 — plansze 9, 12 i 16 liter');
     assert.ok(s.toastClass.includes('toast--show'));
     await p.screenshot({ path: path.join(outDir, '29-fifth-chapter-level1.png') });
 
@@ -2116,7 +2117,7 @@ try {
     assert.deepEqual(parseSettings(s), { sound: true, difficulty: 'fifth' });
     assert.deepEqual(parseProgress(s), { levelIndex: 4 });
     assert.deepEqual(parseFifthChapterProgress(s), { levelIndex: 1 });
-    step('ustawienia: lista 5 rozdziałów, „Następne 30 poziomów” startuje od L1 z osobnym zapisem i zachowuje normalny postęp');
+    step('ustawienia: lista 5 rozdziałów, „5: Mistrzowska próba” startuje od L1 z osobnym zapisem i zachowuje normalny postęp');
 
     s = await solveAndFinish(p, R5_LEVEL(2), { fifthChapter: true });
     assert.deepEqual(parseFifthChapterProgress(s), { levelIndex: 2 });
@@ -2171,8 +2172,8 @@ try {
     fs5 = await solveAndFinish(fp5, R5_LEVEL(30), { fifthChapter: true, settle: 380 });
     assert.deepEqual(parseProgress(fs5), { levelIndex: 3 });
     assert.deepEqual(parseFifthChapterProgress(fs5), { levelIndex: 29 });
-    assert.equal(await fp5.locator('#result-kicker').textContent(), 'Ekran końcowy — rozdział 5 (Następne 30 poziomów)');
-    assert.match(await fp5.locator('#result-text').textContent(), /30 poziomów rozdziału 5 \(Następne 30 poziomów\)/);
+    assert.equal(await fp5.locator('#result-kicker').textContent(), 'Ekran końcowy — 5: Mistrzowska próba');
+    assert.match(await fp5.locator('#result-text').textContent(), /30 poziomów rozdziału „5: Mistrzowska próba”/);
     assert.deepEqual(await fp5.locator('#result-stats .stat-chip').allTextContents(), [
       '30 poziomów',
       wordCountLabel(FIFTH_CHAPTER_TOTAL_WORDS),
@@ -2202,7 +2203,7 @@ try {
     await rp5.waitForSelector('#reset-view:not([hidden])');
     assert.match(
       await rp5.locator('#reset-text').textContent(),
-      /Wrócisz do poziomu 1 \(początek rozdziału 5 — Następne 30 poziomów\)/,
+      /Wrócisz do poziomu 1 \(początek rozdziału „5: Mistrzowska próba”\)/,
     );
     await rp5.click('#btn-reset-confirm');
     await rp5.waitForSelector('#modal-settings', { state: 'hidden' });
@@ -2212,7 +2213,7 @@ try {
     assertLevelShape(rs5, R5_LEVEL(1));
     assert.deepEqual(parseProgress(rs5), { levelIndex: 2 }, 'reset rozdziału 5 nie psuje postępu normalnego');
     assert.equal(rs5.fifthChapterProgress, null, 'reset rozdziału 5 usuwa tylko jego własny zapis');
-    assert.equal(rs5.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (rozdział 5).');
+    assert.equal(rs5.toast, 'Postęp zresetowany. Zaczynasz od poziomu 1 (5: Mistrzowska próba).');
     assert.deepEqual(parseSettings(rs5), { sound: true, difficulty: 'fifth' });
     step('reset rozdziału 5: osobny zapis, powrót do L1 nowego rozdziału, normalny postęp nietknięty');
 
@@ -2245,7 +2246,7 @@ try {
     assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
     assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
-    assert.equal(ss.toast, 'Rozdział 4: poziom 10 — plansze 9, 12 i 16 liter');
+    assert.equal(ss.toast, '4: Nowe horyzonty — poziom 10 — plansze 9, 12 i 16 liter');
     await sp.click('#btn-settings');
     await sp.waitForSelector('#modal-settings:not([hidden])');
     await sp.click('#chapter-very-hard');
@@ -2259,7 +2260,7 @@ try {
     assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
     assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
-    assert.equal(ss.toast, 'Rozdział 3: poziom 6 — plansze 9, 12 i 16 liter');
+    assert.equal(ss.toast, '3: Twardy orzech — poziom 6 — plansze 9, 12 i 16 liter');
     await sp.click('#btn-settings');
     await sp.waitForSelector('#modal-settings:not([hidden])');
     await sp.click('#chapter-fifth');
@@ -2273,7 +2274,7 @@ try {
     assert.deepEqual(parseVeryHardProgress(ss), { levelIndex: 5 });
     assert.deepEqual(parseNextChapterProgress(ss), { levelIndex: 9 });
     assert.deepEqual(parseFifthChapterProgress(ss), { levelIndex: 3 });
-    assert.equal(ss.toast, 'Rozdział 5: poziom 4 — plansze 9, 12 i 16 liter');
+    assert.equal(ss.toast, '5: Mistrzowska próba — poziom 4 — plansze 9, 12 i 16 liter');
     step('przełączanie rozdział 5 → 4 → 3 → 5 zachowuje osobne postępy wszystkich rozdziałów i wraca na właściwe poziomy');
   }
 
